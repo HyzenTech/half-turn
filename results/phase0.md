@@ -57,5 +57,24 @@ Clip SNGS-116 (test split), player track 16, 50 frames (2 s), median box 206 px.
 | 3D chest direction (z, -1 = toward camera) | -0.91 |
 | Largest limb-length variation over the window | 35% |
 
-On Kaggle's GPU the 2D step should be much faster, and the notebook records the GPU timing.
 Check 5 (under 3 minutes for a 30-second clip on the RTX 4050) is measured in Phase 1.
+
+## Kaggle run (GPU)
+
+Private notebook `hyzentech/half-turn-phase-0`, version 1, run 2026-12-18 with GPU T4 and Internet on.
+Claude pushed it with the Kaggle CLI on Hafiz's instruction. The whole notebook took 2.6 minutes.
+Outputs (0.38 MB) are in `~/workspace/data/half-turn/kaggle/phase0/`, outside git; the 2D drawing
+crops a broadcast frame and stays private.
+
+| Measure | Value |
+|---|---|
+| Machine | 2 x Tesla T4 (15 GB each), 4 CPUs, 32 GB RAM |
+| Disk | `/kaggle/working` 21 GB (saved with the version); `/tmp` 2.7 TB free (not saved) |
+| Image | Python 3.13, torch 2.11 (cu130); the pinned pose environment (Python 3.10, torch 2.1.2 cu121, mmcv 2.1.0, MMPose 1.3.2) installs and sees the GPU |
+| GSR `test.zip` download | 8.85 GB in 28 s, size matches the listing |
+| Test-split coverage | 49 clips, 3 matches, calibration usable 87.2%, ball box 92.0%, median player box 111 px: the same as the laptop's table |
+| Smoke test | Same player and window as the laptop. RTMPose-m 0.041 s a frame (22 times the CPU speed); MotionBERT-Lite 0.06 s for the window; mean keypoint score 0.67, chest direction -0.91 and limb-length variation 35%, all matching the CPU run |
+| Weekly GPU quota | Not recorded: the CLI run cannot see it; Kaggle shows it under Settings |
+
+The GPU results match the CPU dry run, so the pinned pose stack gives the same answer on both.
+Kaggle has retired the P100, so "GPU" now means the T4.

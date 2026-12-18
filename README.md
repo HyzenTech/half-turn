@@ -17,11 +17,12 @@ shoulder-line angle is the baseline the 3D method must beat.
 
 | Path | What |
 |---|---|
-| `halfturn/` | the package: GSR labels and coverage, smoke test, notebook builder |
+| `halfturn/` | the package: GSR labels and coverage, smoke test, notebook builder, synthetic set |
+| `blender/build_synthetic.py` | builds and renders one synthetic clip inside Blender (run by `halfturn.synthetic`) |
 | `configs/base.yaml` | paths (data lives in `~/workspace/data/half-turn/`, outside git) and the defaults |
 | `notebooks/phase0_kaggle.ipynb` | the heavy work runs on Kaggle; built by `python -m halfturn.notebook` |
 | `docs/data-terms.md` | data and model licences and how they are used |
-| `results/` | Phase 0 report, coverage table |
+| `results/` | Phase 0 report, coverage table, synthetic set summary |
 | `tests/` | `pytest` |
 
 ## Run
@@ -31,7 +32,14 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m pytest -q
 .venv/bin/python -m halfturn.coverage      # GSR coverage table from label files only
 .venv/bin/python -m halfturn.notebook      # rebuild the Kaggle notebook after changing halfturn/
+.venv/bin/python -m halfturn.synthetic build   # render check 2's clips with Blender (configs/base.yaml: blender.exe)
+.venv/bin/python -m halfturn.synthetic check   # consistency checks -> results/synthetic_set.md
 ```
+
+The synthetic build needs Blender 5.3 and the Mixamo files listed in
+`~/workspace/data/half-turn/synthetic/mixamo/MANIFEST.md`, which are not in this repo (Mixamo's terms
+do not allow sharing them). Every random choice comes from the config's seed, so a rebuild gives the
+same clips and angles.
 
 ## Data
 

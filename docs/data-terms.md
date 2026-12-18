@@ -78,6 +78,9 @@ terms for a non-commercial portfolio project, not legal advice.
 - **Caveat**: that forum post is a community FAQ (posted by "TylerG 3D"), not a legal document. Adobe's
   [General Terms of Use](https://www.adobe.com/legal/terms.html) govern; the page did not render for
   a text read on 2026-12-18, so no Mixamo-specific clause there was checked.
+- **Rendered**: 2026-12-18, 20 short clips for check 2 (`python -m halfturn.synthetic build`), kept in
+  `~/workspace/data/half-turn/synthetic/clips/`, outside git. Only summary numbers
+  (`results/synthetic_set.md`) are in the repo.
 - **Downloaded**: 2026-12-18, with Hafiz's Adobe account. 5 characters and 8 animations; the list,
   settings and sha256 are in `~/workspace/data/half-turn/synthetic/mixamo/MANIFEST.md`.
 

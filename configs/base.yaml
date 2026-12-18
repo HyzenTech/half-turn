@@ -26,3 +26,35 @@ body_shape:
 pressure_bins_m: [3, 6]      # nearest opponent: under 3 m, 3 to 6 m, over 6 m
 window_s: {before: 1.5, after: 0.5}
 low_sample: 8                # receptions below this are greyed in reports
+
+synthetic:                 # check 2: rendered Mixamo players, evaluation only (never training)
+  seed: 2026
+  clips: 20
+  frames: 60               # 2.4 s per clip at 25 fps, like GSR
+  fps: 25
+  width: 1920
+  height: 1080
+  jpeg_quality: 90
+  players_per_clip: 4      # 4 of the 5 characters, all different
+  characters: [remy, james, megan, kate, passive_marker_man]
+  box_height_px: [80, 180] # target player height in the image (GSR medians are 94 to 111 px)
+  camera:                  # main broadcast camera: high, beside the near touchline, panning to follow
+    x_m: [-15, 15]
+    back_from_touchline_m: [8, 28]
+    height_m: [12, 24]
+    sensor_width_mm: 36
+    follow_lag: 0.15       # share of the gap to the players' centre closed each frame
+    shake_deg: 0.05        # random-walk pan and tilt per frame
+  play_area:               # centre of each clip's group of players
+    x_m: [-40, 40]
+    y_m: [-24, 24]
+  spacing_m: [2.5, 8]      # min separation, max distance from the group centre
+  animations:              # action frames at 30 fps; move: ground speed added to in-place loops
+    offensive_idle:     {frames: 318, cyclic: true}
+    receive:            {frames: 43,  cyclic: false}
+    receive_soccerball: {frames: 155, cyclic: false}
+    soccer_spin:        {frames: 39,  cyclic: false}
+    soccer_pass:        {frames: 49,  cyclic: false}
+    jog_forward:        {frames: 26,  cyclic: true, move: forward, speed_mps: 3.0}
+    jog_strafe_left:    {frames: 22,  cyclic: true, move: left,    speed_mps: 2.5}
+    running:            {frames: 20,  cyclic: true, move: forward, speed_mps: 5.5}
