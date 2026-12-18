@@ -1,7 +1,7 @@
 # Shared settings for Half-Turn. "~" is expanded.
 paths:
-  data: ~/workspace/data/half-turn                 # outside git: KTH, GSR label summaries, Kaggle outputs
-  kth: ~/workspace/data/half-turn/kth              # KTH Multiview Football II (check 2 only)
+  data: ~/workspace/data/half-turn                 # outside git: GSR label summaries, synthetic set, Kaggle outputs
+  synthetic: ~/workspace/data/half-turn/synthetic  # Blender set for check 2 (Mixamo files in mixamo/)
   gsr_summaries: ~/workspace/data/half-turn/gsr    # per-clip label summaries (no video)
   kaggle_out: ~/workspace/data/half-turn/kaggle    # results pulled back from Kaggle runs
   build: build                                     # reports and demo (git-ignored)

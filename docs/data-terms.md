@@ -8,7 +8,9 @@ terms for a non-commercial portfolio project, not legal advice.
 | Source | Terms found | How Half-Turn uses it |
 |---|---|---|
 | SoccerNet GSR (SN-GSR-2025) | Hugging Face card: GPL-3.0, not gated. SoccerNet FAQ: research only, no commercial use; the broadcast footage is the leagues' copyright | Research only. No frames or video in git or on any public page. Numbers, skeletons and pitch arrows may be published with credit |
-| KTH Multiview Football II | "May only be used for academic research", "may not be used for commercial purposes", cite Kazemi et al., BMVC 2013 | Check 2 only (angle error). Images never published; only error numbers, with the citation. **Hafiz to confirm the "academic research" reading (below)** |
+| KTH Multiview Football II | "May only be used for academic research", "may not be used for commercial purposes" | **Dropped 2026-12-18.** Not used; data and code deleted |
+| Mixamo (Adobe) characters and animations | Free with an Adobe ID. Royalty-free in personal, commercial and non-profit projects, films and games. No distribution of the raw character or animation files. Not for training machine-learning models | Check 2's synthetic set: rendered clips and their true angles. FBX files stay outside git and are never shared. **Evaluation only: never used to train or fine-tune a model** |
+| Blender | Free software under the GPL | Renders the synthetic set (Phase 2) |
 | RTMPose (MMPose 1.3.2) | Apache 2.0 (code and released weights) | 2D pose |
 | MotionBERT-Lite | Code Apache 2.0. The author's Hugging Face copy of the weights carries the same Apache 2.0 LICENSE file, but the model card names no licence | 3D pose. Weights downloaded at run time, never committed or redistributed |
 | Human3.6M (training data of both lifters) | Research use only | Another reason to keep lifter weights out of the repo and the tool non-commercial |
@@ -38,26 +40,46 @@ terms for a non-commercial portfolio project, not legal advice.
 - **Cite**: Somers et al., "SoccerNet Game State Reconstruction: End-to-End Athlete Tracking and
   Identification on a Minimap", CVPRW 2024 ([arXiv 2404.11335](https://arxiv.org/abs/2404.11335)).
 
-## KTH Multiview Football Dataset II
+## KTH Multiview Football Dataset II: dropped
 
-- **Where**: the URL in the brief (csc.kth.se/~vahidk/football_data.html) returns 404. The dataset
-  page is <https://www.csc.kth.se/cvap/cvg/?page=footballdataset2>.
-- **Terms, verbatim**: "The dataset may only be used for academic research. The dataset may not be
-  used for commercial purposes. If you use the dataset please cite the paper: Multi-view Body Part
-  Recognition with Random Forests. V. Kazemi, M. Burenius, H. Azizpour, J. Sullivan. In Proceedings
-  of BMVC 2013."
-- **Reading**: Half-Turn is non-commercial research, published as a portfolio project. "Academic" is
-  narrower than "non-commercial". It was downloaded on the plan's instruction ("if KTH allows use");
-  Hafiz confirms at STOP 0 that the use fits. If not, delete
-  `~/workspace/data/half-turn/kth/` and check 2 falls back to lifter agreement only.
-- **Downloaded**: the 3D part only, to `~/workspace/data/half-turn/kth/zips/` (outside git), with
-  sha256 in `SHA256SUMS` there:
-  - player1sequence1.zip (220 MB), player1sequence2.zip (215 MB), player2sequence1.zip (253 MB),
-    player2sequence2.zip (263 MB);
-  - code3d.zip (8 KB, the authors' MATLAB reader and format notes).
-  - The 2D-only FOOTBALL5907.zip (236 MB) is not needed and was skipped.
-- **Use**: check 2 only (true body angle from the 3D hips and shoulders against the tool's angle from
-  one view). Publish only error numbers, with the citation. No KTH image is published.
+- **Decision**: Hafiz dropped it on 2026-12-18, because its terms allow academic research only, and
+  Half-Turn is a portfolio project, not academic research.
+- **Terms, verbatim** ([dataset page](https://www.csc.kth.se/cvap/cvg/?page=footballdataset2)):
+  "The dataset may only be used for academic research. The dataset may not be used for commercial
+  purposes."
+- **What was removed**: it had been downloaded on 2026-12-18 (3D part, 906 MB, outside git) for
+  check 2. The same day, these were deleted:
+  - the data in `~/workspace/data/half-turn/kth/`;
+  - the reader `halfturn/kth.py`, its test, and `results/kth_check.md`.
+- **What stays**: no KTH data or image was ever committed. The deleted reader code remains in the local
+  commit 113a41d, which was never pushed.
+- **Replacement**: check 2 now uses a synthetic Blender set with Mixamo characters (see Mixamo below).
+
+## Mixamo (Adobe): characters and animations for the synthetic set
+
+- **Access**: the [Mixamo FAQ](https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html) (last
+  updated Sep 14, 2021) says Mixamo "is available free for anyone with an Adobe ID", and needs no
+  Creative Cloud subscription.
+- **Use**: the same FAQ says "You can use both characters and animations royalty free for personal,
+  commercial, and non-profit projects", including films and video games. Renders of Mixamo
+  characters in Half-Turn's write-up and demo fall under this.
+- **Redistribution**: the licensing FAQ pinned in Adobe's Mixamo community forum,
+  ["Mixamo FAQ - Licensing, Royalties, Ownership, EULA and TOS"](https://community.adobe.com/questions-696/mixamo-faq-licensing-royalties-ownership-eula-and-tos-589400),
+  says "really the only thing you can't do is distribute the raw character and animation files".
+  It also rules out "Any type of free distribution of character or animation raw files".
+  So the FBX files live in `~/workspace/data/half-turn/synthetic/mixamo/`, outside git, and are
+  never committed, uploaded or shared. That includes Kaggle datasets and the public demo.
+- **Machine learning**: the same post says "The only research application Mixamo content can't be
+  used in is training machine-learning models". The synthetic set is therefore for evaluation only
+  (check 2). It is never used to train, fine-tune or select a model's weights. Choosing between the
+  two lifters and the angle thresholds at STOP 2 uses checks 2 and 3 as the plan describes, with no
+  training.
+- **Credit**: not required ("are not required to give credit"). The write-up credits Mixamo anyway.
+- **Caveat**: that forum post is a community FAQ (posted by "TylerG 3D"), not a legal document. Adobe's
+  [General Terms of Use](https://www.adobe.com/legal/terms.html) govern; the page did not render for
+  a text read on 2026-12-18, so no Mixamo-specific clause there was checked.
+- **Downloaded**: 2026-12-18, with Hafiz's Adobe account. 5 characters and 8 animations; the list,
+  settings and sha256 are in `~/workspace/data/half-turn/synthetic/mixamo/MANIFEST.md`.
 
 ## Models
 
@@ -84,4 +106,6 @@ Read 2026-12-18:
 - [KTH Multiview Football Dataset II](https://www.csc.kth.se/cvap/cvg/?page=footballdataset2)
 - [MotionBERT README](https://github.com/Walter0807/MotionBERT) and
   [weights on Hugging Face](https://huggingface.co/walterzhu/MotionBERT)
+- [Mixamo FAQ](https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html) and
+  [the pinned Mixamo licensing FAQ in Adobe's community forum](https://community.adobe.com/questions-696/mixamo-faq-licensing-royalties-ownership-eula-and-tos-589400)
 - [MMPose RTMPose body8 model index](https://github.com/open-mmlab/mmpose/blob/main/configs/body_2d_keypoint/rtmpose/body8/rtmpose_body8-coco.yml)

@@ -17,11 +17,11 @@ shoulder-line angle is the baseline the 3D method must beat.
 
 | Path | What |
 |---|---|
-| `halfturn/` | the package: GSR labels and coverage, KTH reader, smoke test, notebook builder |
+| `halfturn/` | the package: GSR labels and coverage, smoke test, notebook builder |
 | `configs/base.yaml` | paths (data lives in `~/workspace/data/half-turn/`, outside git) and the defaults |
 | `notebooks/phase0_kaggle.ipynb` | the heavy work runs on Kaggle; built by `python -m halfturn.notebook` |
 | `docs/data-terms.md` | data and model licences and how they are used |
-| `results/` | Phase 0 report, coverage table, KTH check |
+| `results/` | Phase 0 report, coverage table |
 | `tests/` | `pytest` |
 
 ## Run
@@ -30,12 +30,12 @@ shoulder-line angle is the baseline the 3D method must beat.
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m pytest -q
 .venv/bin/python -m halfturn.coverage      # GSR coverage table from label files only
-.venv/bin/python -m halfturn.kth           # KTH check (needs the zips in ~/workspace/data/half-turn/kth/zips/)
 .venv/bin/python -m halfturn.notebook      # rebuild the Kaggle notebook after changing halfturn/
 ```
 
 ## Data
 
 The project uses SoccerNet Game State Reconstruction (research use only; no video or frames are ever
-in this repo or on a public page) and KTH Multiview Football Dataset II (academic research, for the
-angle check). See [docs/data-terms.md](docs/data-terms.md).
+in this repo or on a public page). The angle check (check 2) uses a synthetic set made in Blender with
+Mixamo characters, where the true body facing and the camera are known exactly. See
+[docs/data-terms.md](docs/data-terms.md).

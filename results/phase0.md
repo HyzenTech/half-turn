@@ -8,8 +8,9 @@
   `tests/` (pytest), `docs/`, `notebooks/`, `results/`. `private/` holds the handoff and is
   git-ignored. Data lives in `~/workspace/data/half-turn/`, outside git.
 - **Terms**: [docs/data-terms.md](../docs/data-terms.md).
-- **KTH Multiview Football II**: downloaded (3D part, 906 MB) and checked:
-  [kth_check.md](kth_check.md).
+- **KTH Multiview Football II**: downloaded and checked on 2026-12-18, then dropped the same day
+  (Hafiz: its terms allow academic research only). Data and code deleted; check 2 now uses a
+  synthetic Blender set (Phase 2).
 - **Coverage table**: [coverage.md](coverage.md), from the GSR label files only. No frames were
   downloaded to the laptop.
 - **Kaggle notebook**: [notebooks/phase0_kaggle.ipynb](../notebooks/phase0_kaggle.ipynb). Built by
@@ -43,9 +44,6 @@
 6. **The checkpoint is "global".** MotionBERT-Lite's `global` checkpoint does not centre on the
    pelvis. Its output must have the pelvis subtracted, not just zeroed, or the hips detach from the
    body. The dry run caught this; the fix is in `halfturn/smoke.py`.
-7. **KTH cameras are orthographic.** They are 2x4 scaled-orthographic matrices, and their 3D frame is
-   the reconstruction's own, not the pitch. Check 2 therefore compares facing in each camera's frame.
-   In the sliding tackle the body is near horizontal, so "facing" is ill-defined in those frames.
 
 ## Laptop dry run of the smoke test (CPU)
 

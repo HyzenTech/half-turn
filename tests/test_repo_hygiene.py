@@ -7,7 +7,7 @@ from halfturn.utils import REPO_ROOT
 
 MUST_IGNORE = ["private/HANDOFF.md", "private/PLAN.md", "build/x.html", "data/x.json", "x.parquet",
                "x.duckdb", "x.zip", "frame.jpg", "clip.mp4", "w.pth", "w.bin", "kaggle_out/a.npy",
-               "x.npy", ".venv/bin/python"]
+               "x.npy", ".venv/bin/python", "remy.fbx", "pitch.blend", "synthetic/a.png"]
 
 
 def _git(*args):
@@ -22,7 +22,7 @@ def test_private_data_video_and_weights_are_ignored():
 def test_no_private_data_or_video_file_is_tracked():
     tracked = _git("ls-files").stdout.split()
     bad = [p for p in tracked if p.startswith(("private/", "build/", "data/")) or
-           p.endswith((".zip", ".jpg", ".jpeg", ".mp4", ".mkv", ".npy", ".pth", ".bin", ".duckdb"))]
+           p.endswith((".zip", ".jpg", ".jpeg", ".mp4", ".mkv", ".npy", ".pth", ".bin", ".duckdb", ".fbx", ".blend"))]
     assert not bad, bad
 
 

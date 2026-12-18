@@ -45,3 +45,10 @@ __pycache__/
 .ipynb_checkpoints/
 *:Zone.Identifier
 .env
+
+# Synthetic set (Mixamo terms: never redistribute raw files)
+*.fbx
+*.blend
+*.blend1
+*.exr
+synthetic/
