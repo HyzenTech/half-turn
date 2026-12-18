@@ -7,6 +7,15 @@ paths:
   build: build                                     # reports and demo (git-ignored)
   duckdb: ~/workspace/data/half-turn/halfturn.duckdb  # Phase 1+: positions, candidates, 2D pose, review marks
   review_marks: private/review                     # Hafiz's review marks (git-ignored)
+  models: ~/workspace/data/half-turn/models        # Phase 2: CPU pose env, MMPose and MotionBERT code, checkpoints
+
+# Phase 2: lifting and pitch orientation
+orient:
+  shoulder_height_m: 1.40    # 2D baseline: shoulders projected onto this horizontal plane
+  hip_height_m: 0.95         # (and hips onto this one, for the 2D hips-and-shoulders variant)
+  focal_half_window: 12      # frames each side of the running median of the per-frame focal length
+  touch_frames: [-2, 0]      # the reception's angle: circular mean over these frames around the first touch
+  goal_x_m: 52.5             # goal centres at (+-52.5, 0); team "left" defends x < 0
 
 blender:
   exe: /mnt/c/Program Files/Blender Foundation/Blender 5.3/blender.exe  # Windows Blender 5.3.1, run from WSL with -b -P
