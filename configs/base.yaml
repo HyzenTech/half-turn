@@ -11,6 +11,7 @@ paths:
 
 # Phase 2: lifting and pitch orientation
 orient:
+  main_lifter: vp            # Hafiz, STOP 2 (2026-12-18): VideoPose3D main, MotionBERT-Lite second
   shoulder_height_m: 1.40    # 2D baseline: shoulders projected onto this horizontal plane
   hip_height_m: 0.95         # (and hips onto this one, for the 2D hips-and-shoulders variant)
   focal_half_window: 12      # frames each side of the running median of the per-frame focal length
@@ -32,7 +33,7 @@ gsr:
 
 # Body shape (plan defaults; Hafiz may change them at STOP 2)
 body_shape:
-  open_below_deg: 60         # angle between body facing and the line to the opponent's goal
+  open_below_deg: 60         # angle between body facing and the line to the opponent's goal (kept by Hafiz at STOP 2)
   closed_above_deg: 120      # in between is half-turned
 pressure_bins_m: [3, 6]      # nearest opponent: under 3 m, 3 to 6 m, over 6 m
 window_s: {before: 1.5, after: 0.5}

@@ -57,7 +57,13 @@ body-shape label changes (SNGS-117, SNGS-198, SNGS-200). In SNGS-198 another pla
 and the 2D pose takes a stray limb, which the 3D inherits too. Which method is right on the
 disagreements is for check 3 (blind review), not for these drawings.
 
-## For Hafiz at STOP 2
+## Hafiz's choices at STOP 2 (2026-12-18)
+
+"Send VideoPose3D, 60/120": **VideoPose3D is the main lifter** (MotionBERT-Lite stays as the second, for
+comparison) and the **thresholds stay at 60 / 120** (open under 60, closed over 120). Recorded in
+configs/base.yaml (orient.main_lifter, body_shape).
+
+## What was put to Hafiz at STOP 2
 
 1. **Main lifter.** Tied on check 2 (intervals overlap). MotionBERT is steadier on SoccerNet;
    VideoPose3D's weights come with MMPose under Apache 2.0, while MotionBERT's weights page names no
