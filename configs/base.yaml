@@ -6,6 +6,10 @@ paths:
   kaggle_out: ~/workspace/data/half-turn/kaggle    # results pulled back from Kaggle runs
   build: build                                     # reports and demo (git-ignored)
 
+blender:
+  exe: /mnt/c/Program Files/Blender Foundation/Blender 5.3/blender.exe  # Windows Blender 5.3.1, run from WSL with -b -P
+  version: 5.3.1
+
 # SoccerNet Game State Reconstruction, 2025 set (labels v1.3) on Hugging Face
 gsr:
   repo: SoccerNet/SN-GSR-2025
