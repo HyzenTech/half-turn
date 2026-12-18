@@ -62,7 +62,7 @@ candidate, clicks a player to add a missed reception, and ticks "Clip done". Mar
 recall = confirmed candidates / (confirmed + added), only on clips marked done, with a 95% Wilson
 interval; pass line 80%.
 
-**Check 4 is not scored yet: it needs Hafiz's review.**
+**Check 4: pass.** Recall 100% (112 of 112; 95% interval 97% to 100%) on 20 clips, precision 56%. Details in results/check4.md.
 
 ## Ten example receptions
 
