@@ -86,3 +86,14 @@ synthetic:                 # check 2: rendered Mixamo players, evaluation only (
     jog_forward:        {frames: 26,  cyclic: true, move: forward, speed_mps: 3.0}
     jog_strafe_left:    {frames: 22,  cyclic: true, move: left,    speed_mps: 2.5}
     running:            {frames: 20,  cyclic: true, move: forward, speed_mps: 5.5}
+
+# Phase 3: blind review pack (set before Hafiz marks anything)
+review3:
+  seed: 3
+  check1_crops: 100          # 50 close + 50 wide player crops from the candidate windows, skeleton drawn
+  close_box_px: 126          # a crop is a "close" shot when the player's box is at least this tall (top quarter)
+  check3_confirmed: all      # every reception confirmed in check 4 with an angle from every method
+  check3_extra: 90           # plus this many candidates from the 29 unreviewed clips (Hafiz says if each is a reception)
+  clip_before_s: 1.5         # the reception clip: 1.5 s before the first touch to 0.5 s after
+  clip_after_s: 0.5
+  within_deg: 45             # check 3: "within one arrow"

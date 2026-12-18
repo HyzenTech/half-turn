@@ -1,6 +1,6 @@
 # Half-Turn
 
-> **Work in progress (Phase 2 of 6).** Not ready to use.
+> **Work in progress (Phase 3 of 6).** Not ready to use.
 
 When a player gets the ball, is his body open to the pitch or closed to it? Coaches ask this every
 week, and today staff answer it by tagging video by hand. Half-Turn measures it from broadcast video:
@@ -43,6 +43,9 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m halfturn.orient synthetic  # the same on the synthetic set (after halfturn.pose_frames)
 .venv/bin/python -m halfturn.check2            # check 2 -> results/check2.md, results/phase2_soccernet.md
 .venv/bin/python -m halfturn.drawings3d        # 10 receptions, 3D against 2D (private, outside git)
+.venv/bin/python -m halfturn.pack3             # Phase 3: blind review pack for checks 1 and 3 (outside git)
+.venv/bin/python -m halfturn.review3 serve     # blind review screen at http://127.0.0.1:8766
+.venv/bin/python -m halfturn.review3 score     # checks 1 and 3, scored once -> results/check1.md, check3.md
 .venv/bin/python -m halfturn.synthetic build   # render check 2's clips with Blender (configs/base.yaml: blender.exe)
 .venv/bin/python -m halfturn.synthetic check   # consistency checks -> results/synthetic_set.md
 ```
