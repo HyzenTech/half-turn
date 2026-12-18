@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "halfturn"
+version = "0.1.0"
+description = "Half-Turn: body shape when receiving, from broadcast football video"
+requires-python = ">=3.10"
+
+[tool.setuptools.packages.find]
+include = ["halfturn*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+markers = ["data: needs data in ~/workspace/data/half-turn/ (skipped when it is missing)"]

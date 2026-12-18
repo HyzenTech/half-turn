@@ -1,0 +1,41 @@
+# Half-Turn
+
+> **Work in progress (Phase 0 of 6).** Not ready to use.
+
+When a player gets the ball, is his body open to the pitch or closed to it? Coaches ask this every
+week, and today staff answer it by tagging video by hand. Half-Turn measures it from broadcast video:
+
+1. Find each reception.
+2. Estimate the receiver's 2D pose (RTMPose) and lift it to 3D (MotionBERT-Lite).
+3. Turn the skeleton into pitch coordinates with the camera calibration.
+4. Measure the angle between body facing and the line to the opponent's goal.
+
+The result is open (under 60 degrees), half-turned (60 to 120) or closed (over 120). The 2D
+shoulder-line angle is the baseline the 3D method must beat.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `halfturn/` | the package: GSR labels and coverage, KTH reader, smoke test, notebook builder |
+| `configs/base.yaml` | paths (data lives in `~/workspace/data/half-turn/`, outside git) and the defaults |
+| `notebooks/phase0_kaggle.ipynb` | the heavy work runs on Kaggle; built by `python -m halfturn.notebook` |
+| `docs/data-terms.md` | data and model licences and how they are used |
+| `results/` | Phase 0 report, coverage table, KTH check |
+| `tests/` | `pytest` |
+
+## Run
+
+```bash
+python -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python -m pytest -q
+.venv/bin/python -m halfturn.coverage      # GSR coverage table from label files only
+.venv/bin/python -m halfturn.kth           # KTH check (needs the zips in ~/workspace/data/half-turn/kth/zips/)
+.venv/bin/python -m halfturn.notebook      # rebuild the Kaggle notebook after changing halfturn/
+```
+
+## Data
+
+The project uses SoccerNet Game State Reconstruction (research use only; no video or frames are ever
+in this repo or on a public page) and KTH Multiview Football Dataset II (academic research, for the
+angle check). See [docs/data-terms.md](docs/data-terms.md).

@@ -1,0 +1,10 @@
+# Install: python -m venv .venv && .venv/bin/pip install -r requirements.txt
+# Laptop side only. Pose models (MMPose, MotionBERT) run on Kaggle: notebooks/phase0_kaggle.ipynb
+numpy
+pandas
+matplotlib
+pyyaml
+pytest
+nbformat
+tabulate
+-e .

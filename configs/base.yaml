@@ -1,0 +1,24 @@
+# Shared settings for Half-Turn. "~" is expanded.
+paths:
+  data: ~/workspace/data/half-turn                 # outside git: KTH, GSR label summaries, Kaggle outputs
+  kth: ~/workspace/data/half-turn/kth              # KTH Multiview Football II (check 2 only)
+  gsr_summaries: ~/workspace/data/half-turn/gsr    # per-clip label summaries (no video)
+  kaggle_out: ~/workspace/data/half-turn/kaggle    # results pulled back from Kaggle runs
+  build: build                                     # reports and demo (git-ignored)
+
+# SoccerNet Game State Reconstruction, 2025 set (labels v1.3) on Hugging Face
+gsr:
+  repo: SoccerNet/SN-GSR-2025
+  zips: {train: train.zip, validation: valid.zip, test: test.zip, challenge: challenge.zip}
+  fps: 25
+  image_size: [1920, 1080]
+  homography_ok_m: 0.5       # a frame's calibration counts as usable if the ground-point fit's median error is under this (metres)
+  min_ground_points: 6       # people with a pitch position needed to fit that frame's homography
+
+# Body shape (plan defaults; Hafiz may change them at STOP 2)
+body_shape:
+  open_below_deg: 60         # angle between body facing and the line to the opponent's goal
+  closed_above_deg: 120      # in between is half-turned
+pressure_bins_m: [3, 6]      # nearest opponent: under 3 m, 3 to 6 m, over 6 m
+window_s: {before: 1.5, after: 0.5}
+low_sample: 8                # receptions below this are greyed in reports

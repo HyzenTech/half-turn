@@ -1,0 +1,47 @@
+# Private: plan notes, handoff, review marks, Hafiz's SQL. Kept locally, never committed or pushed.
+private/
+
+# Built reports, demo pages, figures made by runs
+build/
+
+# Raw and derived data live in ~/workspace/data/half-turn/, never here. No video or frames in git.
+data/
+*.zip
+*.mp4
+*.mkv
+*.avi
+*.mov
+*.jpg
+*.jpeg
+*.duckdb
+*.duckdb.wal
+*.parquet
+*.json.gz
+*.csv.gz
+*.pkl
+*.npy
+*.npz
+*.part
+
+# Model weights
+models/
+checkpoints/
+*.pt
+*.pth
+*.bin
+*.ckpt
+*.onnx
+*.safetensors
+
+# Kaggle run outputs pulled back to the laptop
+kaggle_out/
+
+# Environment and tooling
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+*:Zone.Identifier
+.env
