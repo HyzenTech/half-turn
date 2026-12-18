@@ -34,7 +34,9 @@ terms for a non-commercial portfolio project, not legal advice.
 - **Conflict**: the GPL-3.0 tag on Hugging Face and the FAQ's research-only rule disagree. Half-Turn
   follows the stricter one: research and non-commercial only.
 - **Half-Turn's rule is stricter than the FAQ**: no frames on the public site or in the repo. The 2D
-  smoke drawing crops a frame, so it stays in the private Kaggle output.
+  smoke drawing crops a frame, so it stays in the private Kaggle output. Phase 1's review videos (20 clips,
+  960x540) and example drawings stay outside git in ~/workspace/data/half-turn/, are served only on
+  127.0.0.1 by the review screen, and are never published.
 - **Shipped derived data** (Phase 6) will carry a note that it comes from SoccerNet GSR, with the
   GPL-3.0 tag and the research-only FAQ.
 - **Cite**: Somers et al., "SoccerNet Game State Reconstruction: End-to-End Athlete Tracking and

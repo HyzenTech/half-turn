@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Half-Turn: check 4 review</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#0f1720; --panel:#17212c; --line:#2a3846; --text:#e6edf3; --muted:#93a4b5;
+          --left:#4aa3ff; --right:#ff6b5a; --gk:#c58cff; --ref:#9aa5b1; --ball:#ffd23f; --yes:#2fbf71; --no:#e5534b; --uns:#d4a72c; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:10px 16px; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:16px; margin:0; font-weight:600; }
+  header .muted { color:var(--muted); }
+  main { display:grid; grid-template-columns: 220px 980px 1fr; gap:12px; padding:12px; align-items:start; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px; }
+  #clips button { display:flex; justify-content:space-between; width:100%; margin:2px 0; padding:6px 8px; border-radius:6px;
+                  border:1px solid transparent; background:none; color:var(--text); cursor:pointer; text-align:left; }
+  #clips button:hover { border-color:var(--line); }
+  #clips button.on { background:#22303e; border-color:#3a4b5c; }
+  #clips .st { color:var(--muted); font-size:12px; }
+  #clips .done { color:var(--yes); }
+  #stage { position:relative; width:960px; height:540px; background:#000; border-radius:6px; overflow:hidden; }
+  #stage video, #stage canvas { position:absolute; left:0; top:0; width:960px; height:540px; }
+  #stage canvas { cursor:crosshair; }
+  #bar { display:flex; gap:8px; align-items:center; margin-top:8px; flex-wrap:wrap; }
+  button.b { background:#22303e; color:var(--text); border:1px solid #3a4b5c; border-radius:6px; padding:5px 10px; cursor:pointer; }
+  button.b:hover { background:#2a3a4b; }
+  #frame { font-variant-numeric: tabular-nums; color:var(--muted); min-width:150px; }
+  input[type=range] { width:420px; }
+  table { width:100%; border-collapse:collapse; }
+  td, th { padding:5px 6px; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle; }
+  th { color:var(--muted); font-weight:500; font-size:12px; }
+  tr.cur { background:#22303e; }
+  .ans button { padding:3px 8px; margin-right:3px; border-radius:5px; border:1px solid #3a4b5c; background:none; color:var(--text); cursor:pointer; }
+  .ans button.yes.on { background:var(--yes); border-color:var(--yes); color:#06140c; }
+  .ans button.no.on { background:var(--no); border-color:var(--no); color:#1a0504; }
+  .ans button.unsure.on { background:var(--uns); border-color:var(--uns); color:#1a1402; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:4px; vertical-align:middle; }
+  .muted { color:var(--muted); }
+  #help { font-size:13px; color:var(--muted); }
+  #help b { color:var(--text); }
+  #saved { color:var(--muted); font-size:12px; }
+  kbd { background:#22303e; border:1px solid #3a4b5c; border-radius:4px; padding:0 4px; font-size:12px; color:var(--text); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Half-Turn · check 4 review</h1>
+  <span class="muted">Does the finder find the receptions? Local only: broadcast video, never published.</span>
+  <span id="progress" class="muted"></span>
+</header>
+<main>
+  <section class="panel"><div class="muted" style="margin-bottom:6px">Review clips</div><div id="clips"></div></section>
+  <section>
+    <div id="stage"><video id="v" preload="auto" muted playsinline></video><canvas id="c" width="960" height="540"></canvas></div>
+    <div id="bar">
+      <button class="b" id="play">Play / pause <kbd>space</kbd></button>
+      <button class="b" id="back">−1 s <kbd>←</kbd></button>
+      <button class="b" id="fwd">+1 s <kbd>→</kbd></button>
+      <button class="b" id="step">+1 frame <kbd>.</kbd></button>
+      <input type="range" id="seek" min="1" max="750" value="1">
+      <span id="frame"></span>
+    </div>
+    <div class="panel" id="help" style="margin-top:10px">
+      <b>What counts as a reception:</b> a player's first touch on a ball that was played to him or was loose
+      (a pass from either team, a clearance, a rebound), whether he controls it, passes it first time or shoots.
+      <b>Not</b> a reception: his own dribble touches, a ball that only brushes him, a goalkeeper's save.
+      <br><b>How:</b> pick a candidate (it plays from 2 s before to 0.5 s after the touch, with the player ringed),
+      then <kbd>Y</kbd> yes, <kbd>N</kbd> no, <kbd>U</kbd> unsure; the next candidate opens.
+      To add a reception the finder missed, pause on the touch and <b>click the player</b> (it appears under Added; remove it there if you clicked the wrong one).
+      When you have watched the whole clip and added every missed reception, tick <b>Clip done</b>.
+      Everything saves as you go.
+    </div>
+  </section>
+  <section class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <b id="cliptitle">-</b>
+      <label><input type="checkbox" id="done"> Clip done</label>
+    </div>
+    <table><thead><tr><th>#</th><th>time</th><th>player</th><th>answer</th></tr></thead><tbody id="cands"></tbody></table>
+    <div style="margin-top:10px" class="muted">Added (missed by the finder)</div>
+    <table><tbody id="added"></tbody></table>
+    <div id="saved" style="margin-top:8px"></div>
+  </section>
+</main>
+<script>
+const v = document.getElementById("v"), cv = document.getElementById("c"), cx = cv.getContext("2d");
+const S = 960 / 1920;
+let clips = [], data = null, cur = -1, stopAt = null;
+const col = r => r[1] === "ball" ? "var(--ball)" : r[1] === "referee" ? "var(--ref)" : r[1] === "goalkeeper" ? "var(--gk)"
+                 : r[2] === "left" ? "var(--left)" : "var(--right)";
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n.slice(4, -1)).trim();
+const fmt = f => { const s = (f - 1) / 25; return `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`; };
+const frameNow = () => Math.min(750, Math.floor(v.currentTime * 25 + 0.001) + 1);
+const seekFrame = f => { v.currentTime = (Math.max(1, f) - 1) / 25 + 0.02; };
+
+async function loadClips() {
+  clips = await (await fetch("/api/clips")).json();
+  const el = document.getElementById("clips"); el.innerHTML = "";
+  let done = 0;
+  for (const c of clips) {
+    if (c.done) done++;
+    const b = document.createElement("button");
+    b.innerHTML = `<span>${c.clip}</span><span class="st ${c.done ? "done" : ""}">${c.done ? "done" : `${c.answered}/${c.candidates}`}</span>`;
+    b.onclick = () => openClip(c.clip);
+    if (data && data.clip === c.clip) b.classList.add("on");
+    el.appendChild(b);
+  }
+  document.getElementById("progress").textContent = `${done} of ${clips.length} clips done`;
+}
+
+async function openClip(clip) {
+  data = await (await fetch(`/api/clip/${clip}`)).json();
+  data.marks.candidates = data.marks.candidates || {}; data.marks.added = data.marks.added || [];
+  document.getElementById("cliptitle").textContent = clip;
+  document.getElementById("done").checked = !!data.marks.done;
+  if (data.has_video) { v.src = `/video/${clip}.mp4`; } else { v.removeAttribute("src"); }
+  cur = -1; stopAt = null; renderTable(); loadClips(); draw();
+}
+
+function who(c) {
+  const t = c.team === "left" ? "var(--left)" : c.team === "right" ? "var(--right)" : "var(--gk)";
+  return `<span class="dot" style="background:${t}"></span>${c.role === "goalkeeper" ? "GK " : ""}${c.jersey ? "#" + c.jersey : "track " + c.track_id}`;
+}
+
+function renderTable() {
+  const tb = document.getElementById("cands"); tb.innerHTML = "";
+  data.candidates.forEach((c, i) => {
+    const a = data.marks.candidates[c.candidate_id];
+    const tr = document.createElement("tr"); if (i === cur) tr.className = "cur";
+    tr.innerHTML = `<td>${i + 1}</td><td><a href="#" class="muted">${fmt(c.frame)}</a></td><td>${who(c)}</td>
+      <td class="ans">${["yes", "no", "unsure"].map(k => `<button class="${k} ${a === k ? "on" : ""}" data-k="${k}">${k[0].toUpperCase()}</button>`).join("")}</td>`;
+    tr.querySelector("a").onclick = e => { e.preventDefault(); playCand(i); };
+    tr.querySelectorAll("button").forEach(b => b.onclick = () => answer(i, b.dataset.k));
+    tb.appendChild(tr);
+  });
+  const ta = document.getElementById("added"); ta.innerHTML = "";
+  data.marks.added.forEach((a, i) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td><a href="#" class="muted">${fmt(a.frame)}</a></td><td>track ${a.track_id}</td><td><button class="b">remove</button></td>`;
+    tr.querySelector("a").onclick = e => { e.preventDefault(); v.pause(); seekFrame(a.frame); };
+    tr.querySelector("button").onclick = () => { data.marks.added.splice(i, 1); save(); renderTable(); };
+    ta.appendChild(tr);
+  });
+}
+
+function playCand(i) {
+  cur = i; const c = data.candidates[i];
+  seekFrame(c.frame - 50); stopAt = c.frame + 12; v.play(); renderTable();
+}
+
+function answer(i, k) {
+  data.marks.candidates[data.candidates[i].candidate_id] = k; save();
+  const next = data.candidates.findIndex((c, j) => j > i && !data.marks.candidates[c.candidate_id]);
+  if (next >= 0) playCand(next); else { cur = i; renderTable(); }
+}
+
+let saveTimer = null;
+function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    const r = await fetch(`/api/marks/${data.clip}`, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ done: document.getElementById("done").checked, candidates: data.marks.candidates, added: data.marks.added }) });
+    const j = await r.json();
+    document.getElementById("saved").textContent = `saved ${j.saved_at}`; loadClips();
+  }, 150);
+}
+
+function draw() {
+  cx.clearRect(0, 0, 960, 540);
+  if (!data) return;
+  const f = frameNow();
+  document.getElementById("frame").textContent = `frame ${f} · ${fmt(f)}`;
+  document.getElementById("seek").value = f;
+  const c = cur >= 0 ? data.candidates[cur] : null;
+  for (const r of data.frames[f] || []) {
+    const [t, cat, team, jersey, x, y, w, h] = r;
+    cx.strokeStyle = css(col(r)); cx.lineWidth = 1.5;
+    cx.strokeRect(x * S, y * S, w * S, h * S);
+    if (cat !== "ball") {
+      cx.fillStyle = css(col(r)); cx.font = "11px system-ui";
+      cx.fillText(jersey ? "#" + jersey : String(t), x * S, y * S - 3);
+    }
+    if (c && t === c.track_id) {
+      const near = Math.abs(f - c.frame) <= 3;
+      cx.strokeStyle = near ? "#ffffff" : css("var(--ball)"); cx.lineWidth = near ? 4 : 2;
+      cx.beginPath(); cx.ellipse((x + w / 2) * S, (y + h) * S, w * S * 0.9, 6, 0, 0, 2 * Math.PI); cx.stroke();
+    }
+  }
+  for (const a of data.marks.added) {
+    if (Math.abs(a.frame - f) <= 3) {
+      const r = (data.frames[f] || []).find(r => r[0] === a.track_id);
+      if (r) { cx.strokeStyle = css("var(--yes)"); cx.lineWidth = 3; cx.strokeRect(r[4] * S - 3, r[5] * S - 3, r[6] * S + 6, r[7] * S + 6); }
+    }
+  }
+  if (stopAt && f >= stopAt) { v.pause(); stopAt = null; }
+}
+const tick = () => { draw(); if ("requestVideoFrameCallback" in v) v.requestVideoFrameCallback(tick); };
+if ("requestVideoFrameCallback" in v) v.requestVideoFrameCallback(tick); else setInterval(draw, 40);
+v.addEventListener("seeked", draw); v.addEventListener("pause", draw);
+
+cv.addEventListener("click", e => {
+  if (!data) return;
+  const rect = cv.getBoundingClientRect(), px = (e.clientX - rect.left) / S, py = (e.clientY - rect.top) / S;
+  const f = frameNow();
+  const hit = (data.frames[f] || []).filter(r => r[1] !== "ball" && r[1] !== "referee" &&
+      px >= r[4] - 8 && px <= r[4] + r[6] + 8 && py >= r[5] - 8 && py <= r[5] + r[7] + 8);
+  if (!hit.length) return;
+  v.pause();
+  const t = hit[0][0];
+  if (data.marks.added.some(a => a.track_id === t && Math.abs(a.frame - f) <= 3)) return;
+  data.marks.added.push({ frame: f, track_id: t }); data.marks.added.sort((a, b) => a.frame - b.frame);
+  save(); renderTable(); draw();
+});
+document.getElementById("done").onchange = () => save();
+document.getElementById("play").onclick = () => v.paused ? v.play() : v.pause();
+document.getElementById("back").onclick = () => { v.currentTime = Math.max(0, v.currentTime - 1); };
+document.getElementById("fwd").onclick = () => { v.currentTime += 1; };
+document.getElementById("step").onclick = () => { v.pause(); v.currentTime += 1 / 25; };
+document.getElementById("seek").oninput = e => { stopAt = null; seekFrame(+e.target.value); };
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" && e.target.type !== "range") return;
+  if (e.key === " ") { e.preventDefault(); v.paused ? v.play() : v.pause(); }
+  else if (e.key === "ArrowLeft") v.currentTime = Math.max(0, v.currentTime - 1);
+  else if (e.key === "ArrowRight") v.currentTime += 1;
+  else if (e.key === ".") { v.pause(); v.currentTime += 1 / 25; }
+  else if (cur >= 0 && "ynu".includes(e.key.toLowerCase())) answer(cur, { y: "yes", n: "no", u: "unsure" }[e.key.toLowerCase()]);
+});
+loadClips().then(() => clips.length && openClip(clips[0].clip));
+</script>
+</body>
+</html>

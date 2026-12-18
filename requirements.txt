@@ -7,4 +7,6 @@ pyyaml
 pytest
 nbformat
 tabulate
+duckdb
+pillow
 -e .

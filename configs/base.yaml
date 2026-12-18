@@ -5,6 +5,8 @@ paths:
   gsr_summaries: ~/workspace/data/half-turn/gsr    # per-clip label summaries (no video)
   kaggle_out: ~/workspace/data/half-turn/kaggle    # results pulled back from Kaggle runs
   build: build                                     # reports and demo (git-ignored)
+  duckdb: ~/workspace/data/half-turn/halfturn.duckdb  # Phase 1+: positions, candidates, 2D pose, review marks
+  review_marks: private/review                     # Hafiz's review marks (git-ignored)
 
 blender:
   exe: /mnt/c/Program Files/Blender Foundation/Blender 5.3/blender.exe  # Windows Blender 5.3.1, run from WSL with -b -P
@@ -26,6 +28,22 @@ body_shape:
 pressure_bins_m: [3, 6]      # nearest opponent: under 3 m, 3 to 6 m, over 6 m
 window_s: {before: 1.5, after: 0.5}
 low_sample: 8                # receptions below this are greyed in reports
+
+pose2d_smoothing:            # 2D keypoints over time (Phase 1)
+  half_window: 4             # frames each side of the local quadratic fit (0.16 s at 25 fps)
+  min_score: 0.3             # RTMPose keypoint score below this gets no weight
+  min_support: 1.5           # summed weight needed near a frame, or the smoothed point is left empty
+
+receptions:                  # candidate finder (Phase 1), from GSR labels only; defaults
+  reach_m: 1.5               # ball within this of a player's ground point = in reach
+  reach_box: 0.6             # or: ball centre inside the player's box widened by this share, in its lower half
+  free_before_s: 0.3         # ball out of everyone's reach for at least this long before the touch
+  min_ball_speed_mps: 3.0    # median ball speed over the free spell: a pass or a loose ball, not a dribble
+  min_contact_frames: 2      # in reach for at least this many frames
+  merge_s: 1.0               # same player again within this = one reception
+  max_ball_gap_frames: 5     # fill ball gaps up to this long
+  review_clips: 20           # check 4: Hafiz confirms candidates on this many test clips
+  review_seed: 4
 
 synthetic:                 # check 2: rendered Mixamo players, evaluation only (never training)
   seed: 2026
