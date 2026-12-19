@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Half-Turn: check 3b blind review</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#0f1720; --panel:#17212c; --line:#2a3846; --text:#e6edf3; --muted:#93a4b5; --left:#4aa3ff; --right:#ff6b5a;
+          --ball:#ffd23f; --ok:#2fbf71; --no:#e5534b; --sel:#ffd23f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:10px 16px; border-bottom:1px solid var(--line); display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:16px; margin:0; font-weight:600; }
+  .muted { color:var(--muted); }
+  main { padding:14px 16px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px; }
+  button.b { background:#22303e; color:var(--text); border:1px solid #3a4b5c; border-radius:6px; padding:6px 12px; cursor:pointer; font-size:14px; }
+  button.b:hover { background:#2a3a4b; }
+  button.b.on { background:var(--sel); color:#1a1402; border-color:var(--sel); }
+  button.b.ok.on { background:var(--ok); border-color:var(--ok); color:#06140c; }
+  button.b.no.on { background:var(--no); border-color:var(--no); color:#1a0504; }
+  kbd { background:#22303e; border:1px solid #3a4b5c; border-radius:4px; padding:0 4px; font-size:12px; }
+  .row { display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap; }
+  #video { width:640px; height:360px; border-radius:6px; background:#000; display:block; }
+  .bar { display:flex; gap:8px; align-items:center; margin-top:10px; flex-wrap:wrap; }
+  .step { margin-top:12px; }
+  .step.off { opacity:.35; pointer-events:none; }
+  svg text { font: 11px system-ui, sans-serif; }
+  .arrow { cursor:pointer; }
+  .arrow:hover line { stroke:#fff; } .arrow:hover polygon { fill:#fff; }
+  .arrow.on line { stroke:var(--sel); stroke-width:5; } .arrow.on polygon { fill:var(--sel); }
+  #prog, #frameinfo { font-variant-numeric: tabular-nums; }
+  .hidden { display:none !important; }
+  .frozen { color:var(--no); font-weight:600; }
+  .help { font-size:12px; color:var(--muted); max-width:640px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Half-Turn · check 3b · blind review</h1>
+  <span id="prog" class="muted"></span>
+  <span class="muted">Local only: broadcast frames, never published. Marks save as you go.</span>
+  <span id="frozen" class="frozen"></span>
+</header>
+<main>
+  <div class="row">
+    <div class="panel">
+      <video id="video" muted playsinline loop autoplay preload="auto"></video>
+      <div class="bar">
+        <button class="b" id="play">Play / pause <kbd>space</kbd></button>
+        <button class="b" id="back1">◀ frame <kbd>,</kbd></button>
+        <button class="b" id="fwd1">frame ▶ <kbd>.</kbd></button>
+        <button class="b" id="slow">Speed: 1x</button>
+        <button class="b" id="view">Wide view <kbd>W</kbd></button>
+        <span id="frameinfo" class="muted"></span>
+      </div>
+      <svg id="mini" width="640" height="300" viewBox="0 0 640 300" style="margin-top:10px"></svg>
+      <div class="help">Minimap from the labels at the frame on screen: <span style="color:var(--left)">blue</span> and
+        <span style="color:var(--right)">red</span> teams, <span style="color:var(--ball)">ball</span>, the ringed player in white;
+        the green goal is the one he attacks. The camera is at the bottom.</div>
+    </div>
+    <div class="panel" style="min-width:330px">
+      <div>
+        <b>Is this a reception?</b> <span class="muted">(his first touch on a ball played to him or loose)</span>
+        <div class="bar"><button class="b ok" id="recyes">Yes <kbd>R</kbd></button><button class="b no" id="recno">No, skip it <kbd>S</kbd></button></div>
+      </div>
+      <div id="steps">
+        <div class="step">
+          <b>1. Step to the frame of his first touch</b> and mark it.
+          <div class="bar"><button class="b" id="touch">Mark the touch here <kbd>K</kbd></button>
+            <button class="b" id="gotouch">Go to my touch <kbd>G</kbd></button></div>
+          <div id="touchinfo" class="muted" style="margin-top:4px"></div>
+        </div>
+        <div class="step" id="step2">
+          <b>2. Which way does his chest face at that touch?</b>
+          <div class="muted" style="font-size:12px">Seen from above. Up = the far touchline; the camera is at the bottom. Keys: number pad (8 = up, 6 = right ...).</div>
+          <svg id="compass" width="300" height="300" viewBox="-150 -150 300 300"></svg>
+          <div class="bar"><button class="b" id="cant">Can't tell <kbd>X</kbd></button></div>
+        </div>
+      </div>
+      <div class="bar" style="margin-top:14px">
+        <button class="b" id="prev">← back <kbd>Backspace</kbd></button>
+        <button class="b" id="next">next → <kbd>Enter</kbd></button>
+        <span id="pos" class="muted"></span>
+      </div>
+      <div class="help" style="margin-top:10px">Mark the frame where the ball first touches him, then the direction of his chest at
+        that frame. Body shape is worked out from your arrow and the goal, so there is nothing else to mark. Use <b>Can't tell</b>
+        when the clip does not let you judge the facing.</div>
+    </div>
+  </div>
+</main>
+<script>
+const ARROWS = [0, 45, 90, 135, 180, -135, -90, -45];
+const PAD = { "6": 0, "9": 1, "8": 2, "7": 3, "4": 4, "1": 5, "2": 6, "3": 7 };
+let pack, marks = {}, item = null, i = 0, frozen = false, wide = false, speed = 1, lastFrame = -1;
+const $ = id => document.getElementById(id);
+const V = () => $("video");
+
+async function post(id, body) {
+  const r = await fetch(`/api/marks/${id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (r.status === 409) { frozen = true; $("frozen").textContent = "Scored: marks are frozen"; }
+}
+function done(m) {
+  if (!m) return false;
+  if (m.reception === "no") return true;
+  if (m.reception !== "yes") return false;
+  return !!m.cant_tell || (m.arrow !== null && m.arrow !== undefined && m.touch !== null && m.touch !== undefined);
+}
+function progress() {
+  let d = 0, rec = 0;
+  for (const id of pack.items) {
+    const m = marks[id];
+    if (done(m)) d++;
+    if (m && m.reception === "yes" && !m.cant_tell && m.arrow !== null && m.arrow !== undefined && m.touch) rec++;
+  }
+  $("prog").textContent = `items done ${d} of ${pack.items.length} · receptions with an arrow ${rec} of ${pack.receptions} needed`;
+}
+function frameNow() {
+  if (!item) return 1;
+  return Math.min(item.n_frames, Math.max(1, Math.floor(V().currentTime * item.fps + 1e-3) + 1));
+}
+function setFrame(f) {
+  V().pause();
+  f = Math.min(item.n_frames, Math.max(1, f));
+  V().currentTime = (f - 1 + 0.5) / item.fps;
+}
+function cur() { return marks[pack.items[i]] || {}; }
+async function save(patch) {
+  if (frozen) return;
+  const id = pack.items[i];
+  const m = Object.assign({ reception: null, touch: null, arrow: null, cant_tell: false }, cur(), patch);
+  marks[id] = m; await post(id, m); render(); progress();
+}
+async function show() {
+  const id = pack.items[i];
+  item = await (await fetch(`/api/item/${id}`)).json();
+  V().src = `/media/${id}${wide ? "_wide" : ""}.mp4`; V().playbackRate = speed;
+  $("pos").textContent = `${id} · ${i + 1} of ${pack.items.length}`;
+  lastFrame = -1; render(); progress();
+}
+function render() {
+  const m = cur();
+  $("recyes").classList.toggle("on", m.reception === "yes"); $("recno").classList.toggle("on", m.reception === "no");
+  $("steps").classList.toggle("hidden", m.reception === "no");
+  document.querySelectorAll("#steps .step").forEach(s => s.classList.toggle("off", m.reception !== "yes"));
+  $("touchinfo").textContent = m.touch ? `Touch marked at frame ${m.touch}.` : "No touch marked yet.";
+  $("cant").classList.toggle("on", !!m.cant_tell);
+  drawCompass(m);
+}
+function drawCompass(m) {
+  const goal = item && item.attacks === "right" ? 0 : 180;
+  let s = `<circle r="120" fill="#13202b" stroke="#2a3846"/>`;
+  s += `<text x="0" y="-130" text-anchor="middle" fill="#93a4b5">far touchline</text>`;
+  s += `<text x="0" y="142" text-anchor="middle" fill="#93a4b5">camera side</text>`;
+  const ga = goal * Math.PI / 180;
+  s += `<line x1="0" y1="0" x2="${135 * Math.cos(ga)}" y2="${-135 * Math.sin(ga)}" stroke="#2f9e44" stroke-dasharray="5 4" stroke-width="2"/>`;
+  s += `<text x="${goal === 0 ? 118 : -118}" y="-6" text-anchor="middle" fill="#2f9e44">goal</text>`;
+  ARROWS.forEach((a, k) => {
+    const r = a * Math.PI / 180, x = Math.cos(r), y = -Math.sin(r);
+    const tipx = 100 * x, tipy = 100 * y, bx = 78 * x, by = 78 * y, px = -y * 10, py = x * 10;
+    const on = m.arrow === k && !m.cant_tell ? " on" : "";
+    s += `<g class="arrow${on}" data-k="${k}"><line x1="${20 * x}" y1="${20 * y}" x2="${bx}" y2="${by}" stroke="#7d8fa1" stroke-width="4"/>
+          <polygon points="${tipx},${tipy} ${bx + px},${by + py} ${bx - px},${by - py}" fill="#7d8fa1"/>
+          <circle cx="${60 * x}" cy="${60 * y}" r="22" fill="transparent"/></g>`;
+  });
+  s += `<circle r="7" fill="#fff"/>`;
+  $("compass").innerHTML = s;
+  $("compass").querySelectorAll(".arrow").forEach(g => g.onclick = () => save({ arrow: +g.dataset.k, cant_tell: false }));
+}
+function drawMini(f) {
+  const S = 4.0, ox = 320, oy = 150;
+  const X = x => ox + x * S, Y = y => oy - y * S;
+  let s = `<rect x="${X(-52.5)}" y="${Y(34)}" width="${105 * S}" height="${68 * S}" fill="#1d4d2e" stroke="#cfe3d6"/>`;
+  s += `<line x1="${X(0)}" y1="${Y(34)}" x2="${X(0)}" y2="${Y(-34)}" stroke="#cfe3d6"/><circle cx="${X(0)}" cy="${Y(0)}" r="${9.15 * S}" fill="none" stroke="#cfe3d6"/>`;
+  for (const sgn of [-1, 1]) s += `<rect x="${sgn < 0 ? X(-52.5) : X(52.5 - 16.5)}" y="${Y(20.16)}" width="${16.5 * S}" height="${40.32 * S}" fill="none" stroke="#cfe3d6"/>`;
+  const gx = item.attacks === "right" ? 52.5 : -52.5;
+  s += `<rect x="${X(gx) - (gx > 0 ? 0 : 7)}" y="${Y(3.66)}" width="7" height="${7.32 * S}" fill="#2f9e44"/>`;
+  const col = { b: "var(--ball)", r: "#9aa5b1", L: "var(--left)", R: "var(--right)", gL: "var(--left)", gR: "var(--right)" };
+  let me = null;
+  for (const [x, y, c] of item.minimap[f - 1] || []) {
+    if (c === "me") { me = [x, y]; continue; }
+    s += `<circle cx="${X(x)}" cy="${Y(y)}" r="${c === "b" ? 3.5 : 4.5}" fill="${col[c] || "#bbb"}" ${c[0] === "g" ? 'stroke="#fff"' : ""}/>`;
+  }
+  if (me) s += `<circle cx="${X(me[0])}" cy="${Y(me[1])}" r="8" fill="none" stroke="#fff" stroke-width="2.5"/>`;
+  $("mini").innerHTML = s;
+}
+function tick() {
+  if (item) {
+    const f = frameNow();
+    if (f !== lastFrame) {
+      lastFrame = f; drawMini(f);
+      const m = cur();
+      $("frameinfo").textContent = `frame ${f} of ${item.n_frames}` + (m.touch === f ? " · your touch" : "");
+    }
+  }
+  requestAnimationFrame(tick);
+}
+$("play").onclick = () => { V().paused ? V().play() : V().pause(); };
+$("back1").onclick = () => setFrame(frameNow() - 1);
+$("fwd1").onclick = () => setFrame(frameNow() + 1);
+$("slow").onclick = () => { speed = speed === 1 ? 0.5 : speed === 0.5 ? 0.25 : 1; V().playbackRate = speed; $("slow").textContent = `Speed: ${speed}x`; };
+$("view").onclick = () => {
+  const t = V().currentTime, paused = V().paused; wide = !wide;
+  $("view").textContent = wide ? "Close view" : "Wide view"; $("view").classList.toggle("on", wide);
+  V().src = `/media/${pack.items[i]}${wide ? "_wide" : ""}.mp4`;
+  V().addEventListener("loadeddata", () => { V().currentTime = t; V().playbackRate = speed; if (paused) V().pause(); }, { once: true });
+};
+$("touch").onclick = () => { if (cur().reception === "yes") { V().pause(); save({ touch: frameNow() }); } };
+$("gotouch").onclick = () => { if (cur().touch) setFrame(cur().touch); };
+$("recyes").onclick = () => save({ reception: "yes" });
+$("recno").onclick = async () => { await save({ reception: "no", touch: null, arrow: null, cant_tell: false }); };
+$("cant").onclick = () => { if (cur().reception === "yes") save({ cant_tell: !cur().cant_tell }); };
+$("prev").onclick = () => { if (i > 0) { i--; show(); } };
+$("next").onclick = () => { if (i < pack.items.length - 1) { i++; show(); } };
+document.addEventListener("keydown", e => {
+  const k = e.key;
+  if (k in PAD) { if (cur().reception === "yes") save({ arrow: PAD[k], cant_tell: false }); e.preventDefault(); }
+  else if (k === " ") { e.preventDefault(); $("play").click(); }
+  else if (k === ",") $("back1").click();
+  else if (k === ".") $("fwd1").click();
+  else if (k === "k" || k === "K") $("touch").click();
+  else if (k === "g" || k === "G") $("gotouch").click();
+  else if (k === "w" || k === "W") $("view").click();
+  else if (k === "x" || k === "X") $("cant").click();
+  else if (k === "r" || k === "R") $("recyes").click();
+  else if (k === "s" || k === "S") $("recno").click();
+  else if (k === "Enter") $("next").click();
+  else if (k === "Backspace") { e.preventDefault(); $("prev").click(); }
+});
+(async () => {
+  pack = await (await fetch("/api/pack")).json();
+  const mm = await (await fetch("/api/marks")).json();
+  marks = mm.marks;
+  if (mm.scored) { frozen = true; $("frozen").textContent = "Scored: marks are frozen"; }
+  i = pack.items.findIndex(id => !done(marks[id])); if (i < 0) i = 0;
+  await show();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
