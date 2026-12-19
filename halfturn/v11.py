@@ -136,10 +136,22 @@ def recheck(cfg=None):
     r = rows["v1.1"].join(sh[["turning"]], on="candidate_id")
     f = r.turning.astype(bool)
     hit = r.err_vp <= within
-    L += ["", f"Turning flag ({cfg['contact']['turning_deg']} deg over {cfg['contact']['turning_span_frames']} frames): "
+    no_angle = int(rows["v1.1"].err_vp.isna().sum())
+    L += ["", f"{no_angle} of the {n} have no v1.1 angle (no camera calibration at the new reading frame) and count as "
+          "misses above; the rule was not changed for them.", "", f"Turning flag ({cfg['contact']['turning_deg']} deg over {cfg['contact']['turning_span_frames']} frames): "
           f"{int(f.sum())} of {n} flagged; within one arrow {int(hit[f].sum())} of {int(f.sum())} flagged and "
           f"{int(hit[~f].sum())} of {int((~f).sum())} not flagged.", "",
-          "## The run", "", "| split | candidates | with a 3D angle | turning |", "|---|---:|---:|---:|"]
+          "## The run", ""]
+    run = cfg["paths"]["kaggle_out"] / cfg["v11"]["kaggle_run"]
+    if (run / "summary.json").exists():
+        summ = json.loads((run / "summary.json").read_text())
+        rep = {s_: json.loads((run / "pose2d" / s_ / "pose2d.json").read_text()) for s_ in cfg["v11"]["splits"]}
+        L += [f"2D pose on Kaggle (private notebook {cfg['v11']['kaggle_kernel']}, GPU T4): {summ['minutes']} min in all, "
+              f"{summ['out_mb']} MB of keypoints pulled back (no frames). Window {rep['test']['window'][0]} frames before to "
+              f"{rep['test']['window'][1]} after the in-reach frame; "
+              + "; ".join(f"{s_} {r_['poses']} poses ({1000 * r_['seconds_per_pose']:.0f} ms each)" for s_, r_ in rep.items())
+              + ". Smoothing and both lifters ran on the laptop CPU.", ""]
+    L += ["| split | candidates | with a 3D angle | turning |", "|---|---:|---:|---:|"]
     for s in stats.itertuples():
         L.append(f"| {s.split} | {s.candidates} | {s.with_3d} | {int(s.turning)} |")
     L += ["", "One reviewer, who is also the builder's client.", ""]
