@@ -16,12 +16,20 @@ orient:
   hip_height_m: 0.95         # (and hips onto this one, for the 2D hips-and-shoulders variant)
   focal_half_window: 12      # frames each side of the running median of the per-frame focal length
   touch_frames: [-2, 0]      # the reception's angle: circular mean over these frames around the first touch
+  read_delay_s: 0.0          # v1.0 reads at the in-reach frame; the v1.1 pipeline sets this to contact.delay_s
   goal_x_m: 52.5             # goal centres at (+-52.5, 0); team "left" defends x < 0
 
-contact:                     # v1.1 (docs/v1.1-plan.md): when the body is read, chosen on check 3 (dev) 2026-12-19; frozen once Hafiz agrees at STOP 3.1a
+contact:                     # v1.1 (docs/v1.1-plan.md): when the body is read, chosen on check 3 (dev); FROZEN 2026-12-19 (Hafiz: "Agree, run Kaggle")
   delay_s: 0.32              # read 8 frames (at 25 fps) after the in-reach frame; v1.0 read at the in-reach frame
   turning_span_frames: 4     # "turning" = the facing moved more than turning_deg over this many frames up to the reading
   turning_deg: 20            # flags about 11% of check 3's receptions (weak: 62% agree flagged vs 76% not)
+
+v11:                         # v1.1 pipeline (python -m halfturn.v11): its own DuckDB, so v1.0 and check 3 stay as scored
+  duckdb: ~/workspace/data/half-turn/halfturn_v11.duckdb
+  splits: [test, validation] # test: check 3's clips again (re-check of the rule); validation: check 3b
+  window_after_s: 1.0        # pose window 1.5 s before to 1.0 s after the in-reach frame (v1.0: 0.5 s after)
+  kaggle_run: v11            # notebook notebooks/v11_kaggle.ipynb; outputs pulled to <kaggle_out>/v11
+  kaggle_kernel: hyzentech/half-turn-v11
 
 blender:
   exe: /mnt/c/Program Files/Blender Foundation/Blender 5.3/blender.exe  # Windows Blender 5.3.1, run from WSL with -b -P

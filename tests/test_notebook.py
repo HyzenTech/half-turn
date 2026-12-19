@@ -58,3 +58,25 @@ def test_phase1_notebook_embeds_its_modules_and_downloads_only_test():
     text = "\n".join(code)
     assert 'filename="test.zip"' in text and "train.zip" not in text and "valid.zip" not in text
     assert all(not o.outputs for o in nb.cells if o.cell_type == "code")
+
+
+def test_v11_notebook_embeds_its_modules_and_downloads_only_test_and_validation():
+    from halfturn import notebook_v11 as nb11
+    nb = nbformat.read(nb11.NOTEBOOK, as_version=4)
+    code = [c.source for c in nb.cells if c.cell_type == "code"]
+    for name in nb11.EMBEDDED:
+        header = f"%%writefile /tmp/halfturn/code/halfturn/{name}\n"
+        cell = next(c for c in code if c.startswith(header))
+        assert cell[len(header):] == (REPO_ROOT / "halfturn" / name).read_text().strip(), "run: python -m halfturn.v11 notebook"
+    for src in code:
+        if src.startswith("%%writefile"):
+            if src.split("\n", 1)[0].endswith(".py"):
+                ast.parse(src.split("\n", 1)[1])
+        else:
+            ast.parse(src)
+    text = "\n".join(code)
+    assert "'test.zip'" in text and "'valid.zip'" in text
+    assert "train.zip" not in text and "challenge.zip" not in text and "snapshot_download" not in text
+    assert "--after 25" in text and "--before 38" in text
+    assert "ffmpeg" not in text                      # no review videos (no frames saved)
+    assert all(not o.outputs for o in nb.cells if o.cell_type == "code")

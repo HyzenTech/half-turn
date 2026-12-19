@@ -144,11 +144,14 @@ def gsr_cameras(cfg=None):
     cfg = cfg or load_config()
     W, H = cfg["gsr"]["image_size"]
     con = connect(cfg)
-    clips = [r[0] for r in con.execute("SELECT DISTINCT clip FROM candidates ORDER BY 1").fetchall()]
-    z = open_remote_zip(cfg["gsr"]["repo"], cfg["gsr"]["zips"]["test"])
+    clips = con.execute("""SELECT DISTINCT k.clip, c.split FROM candidates k JOIN clips c USING (clip)
+                           ORDER BY 1""").fetchall()
+    zips = {}
     rows = []
-    for clip in clips:
-        labels = json.loads(z.read(f"{clip}/Labels-GameState.json"))
+    for clip, split in clips:
+        if split not in zips:
+            zips[split] = open_remote_zip(cfg["gsr"]["repo"], cfg["gsr"]["zips"][split])
+        labels = json.loads(zips[split].read(f"{clip}/Labels-GameState.json"))
         for a in labels["annotations"]:              # into the pitch frame used here (y toward the far side)
             if a.get("bbox_pitch_raw"):
                 a["bbox_pitch_raw"]["y_bottom_middle"] = -a["bbox_pitch_raw"]["y_bottom_middle"]
@@ -183,7 +186,9 @@ def load_cameras(con) -> dict:
     return out
 
 
-def gsr_lift(cfg=None):
+def gsr_lift(cfg=None, tag="gsr"):
+    """Both lifters on every candidate window (table pose2d) -> table facing, then receptions_shape.
+    tag names the lifter's work files in <data>/lift (v1.0: gsr; v1.1: gsr_v11)."""
     from halfturn.db import connect
     cfg = cfg or load_config()
     con = connect(cfg)
@@ -209,32 +214,43 @@ def gsr_lift(cfg=None):
         k2d.append(k); sc.append(s); bx.append(b)
     rows = pd.DataFrame(rows, columns=["candidate_id", "clip", "frame"])
     k2d, sc, bx = np.concatenate(k2d), np.concatenate(sc), np.concatenate(bx)
-    mb, vp = run_lifters(cfg, seq, k2d, sc, bx, "gsr")
+    mb, vp = run_lifters(cfg, seq, k2d, sc, bx, tag)
     res = facings_for_rows(rows, k2d, mb, vp, load_cameras(con), cfg)
     for m in METHODS:
         rows[f"facing_{m}"] = res[m]
     con.execute("CREATE OR REPLACE TABLE facing AS SELECT * FROM rows")
-    np.savez_compressed(cfg["paths"]["data"] / "lift" / "gsr_pose3d.npz", candidate_id=rows.candidate_id.to_numpy(),
+    np.savez_compressed(cfg["paths"]["data"] / "lift" / f"{tag}_pose3d.npz", candidate_id=rows.candidate_id.to_numpy(),
                         frame=rows.frame.to_numpy(), k2d=k2d.astype(np.float32), mb=mb, vp=vp)
     reception_shapes(con, cfg)
     con.close()
 
 
 def reception_shapes(con, cfg):
-    """One row per candidate: facing by each method at the first touch, angle to goal, body shape."""
+    """One row per candidate: facing by each method at the reading frame, angle to goal, body shape.
+
+    The reading frame is the in-reach frame plus orient.read_delay_s: 0 in v1.0, contact.delay_s in v1.1
+    (halfturn.v11). Also the main lifter's turn over contact.turning_span_frames up to it and the flag.
+    """
+    from halfturn.contact import is_turning, reading_frame, turn_deg
     o, bs = cfg["orient"], cfg["body_shape"]
     lo, hi = o["touch_frames"]
+    ct = cfg["contact"]
     f = con.execute("SELECT * FROM facing").df()
-    c = con.execute("""SELECT k.candidate_id, k.clip, k.frame, k.track_id, k.team, k.role, k.kind,
-                              q.pitch_x, q.pitch_y
-                       FROM candidates k LEFT JOIN positions q
-                       ON q.clip = k.clip AND q.frame = k.frame AND q.track_id = k.track_id""").df()
+    fac = {cid: g.sort_values("frame") for cid, g in f.groupby("candidate_id")}
+    c = con.execute("""SELECT k.candidate_id, k.clip, k.frame, k.track_id, k.team, k.role, k.kind
+                       FROM candidates k""").df()
+    pos = con.execute("""SELECT q.clip, q.frame, q.track_id, q.pitch_x, q.pitch_y FROM positions q
+                         WHERE q.category IN ('player', 'goalkeeper')""").df().set_index(["clip", "frame", "track_id"])
     out = []
     for r in c.itertuples(index=False):
-        g = f[(f.candidate_id == r.candidate_id) & (f.frame >= r.frame + lo) & (f.frame <= r.frame + hi)]
-        x, y = cam.to_pitch(r.pitch_x, r.pitch_y, "gsr")
-        row = {"candidate_id": r.candidate_id, "clip": r.clip, "frame": r.frame, "team": r.team, "kind": r.kind,
-               "pitch_x": float(x), "pitch_y": float(y)}
+        t = reading_frame(r.frame, cfg["gsr"]["fps"], o.get("read_delay_s", 0.0))
+        key = (r.clip, t, r.track_id) if (r.clip, t, r.track_id) in pos.index else (r.clip, r.frame, r.track_id)
+        px, py = pos.loc[key, ["pitch_x", "pitch_y"]] if key in pos.index else (np.nan, np.nan)
+        g = fac.get(r.candidate_id, f.iloc[:0])
+        g = g[(g.frame >= t + lo) & (g.frame <= t + hi)]
+        x, y = cam.to_pitch(px, py, "gsr")
+        row = {"candidate_id": r.candidate_id, "clip": r.clip, "frame": r.frame, "read_frame": t, "team": r.team,
+               "kind": r.kind, "pitch_x": float(x), "pitch_y": float(y)}
         goal = goal_direction_deg(r.team, float(x), float(y), o["goal_x_m"]) if r.team in ("left", "right") else np.nan
         row["goal_dir_deg"] = goal
         for m in METHODS:
@@ -243,10 +259,15 @@ def reception_shapes(con, cfg):
             to_goal = float(wrap_deg(a - goal)) if np.isfinite(a) and np.isfinite(goal) else np.nan
             row[f"to_goal_{m}"] = to_goal
             row[f"shape_{m}"] = body_shape(to_goal, bs["open_below_deg"], bs["closed_above_deg"]) if np.isfinite(to_goal) else None
+        w = fac.get(r.candidate_id)
+        main = f"facing_{o['main_lifter']}"
+        turn = turn_deg(w.frame, w[main], t, ct["turning_span_frames"], (lo, hi)) if w is not None else np.nan
+        row["turn_deg"], row["turning"] = turn, is_turning(turn, ct["turning_deg"])
         out.append(row)
     df = pd.DataFrame(out)
     con.execute("CREATE OR REPLACE TABLE receptions_shape AS SELECT * FROM df")
-    print(f"receptions_shape: {len(df)} candidates, {df.facing_mb.notna().sum()} with a 3D angle")
+    print(f"receptions_shape: {len(df)} candidates, {df.facing_mb.notna().sum()} with a 3D angle; "
+          f"read {o.get('read_delay_s', 0.0)} s after the in-reach frame; turning {int(df.turning.sum())}")
 
 
 # ---------- synthetic set (check 2) ----------

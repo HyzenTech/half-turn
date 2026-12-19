@@ -54,16 +54,16 @@ def window_grid(frames: np.ndarray, kpts: np.ndarray, score: np.ndarray):
     return np.arange(f0, f1 + 1), xy, sc
 
 
-def load(cfg: dict | None = None) -> None:
+def load(cfg: dict | None = None, run: str = "phase1") -> None:
     import pandas as pd
     from halfturn.db import connect
     cfg = cfg or load_config()
     s = cfg["pose2d_smoothing"]
-    src = cfg["paths"]["kaggle_out"] / "phase1" / "pose2d"
+    src = cfg["paths"]["kaggle_out"] / run / "pose2d"
     con = connect(cfg)
     clip_of = dict(con.execute("SELECT candidate_id, clip FROM candidates").fetchall())
     parts = []
-    for npz in sorted(src.glob("SNGS-*.npz")):
+    for npz in sorted(src.rglob("SNGS-*.npz")):     # v1.1 keeps one folder per split
         d = np.load(npz)
         for cid in np.unique(d["candidate"]):
             m = d["candidate"] == cid
