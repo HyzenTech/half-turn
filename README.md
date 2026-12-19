@@ -1,17 +1,37 @@
 # Half-Turn
 
-> **Work in progress (Phase 3 of 6).** Not ready to use.
+> **Work in progress (v1.1 checks done; next: the action classifier, then the report).** Not ready to use.
 
 When a player gets the ball, is his body open to the pitch or closed to it? Coaches ask this every
 week, and today staff answer it by tagging video by hand. Half-Turn measures it from broadcast video:
 
 1. Find each reception.
-2. Estimate the receiver's 2D pose (RTMPose) and lift it to 3D (MotionBERT-Lite).
+2. Estimate the receiver's 2D pose (RTMPose) and lift it to 3D (VideoPose3D, the main lifter; MotionBERT-Lite
+   is run beside it).
 3. Turn the skeleton into pitch coordinates with the camera calibration.
-4. Measure the angle between body facing and the line to the opponent's goal.
+4. Measure the angle between body facing and the line to the opponent's goal, 0.32 s after the ball
+   comes within reach (v1.1).
 
 The result is open (under 60 degrees), half-turned (60 to 120) or closed (over 120). The 2D
 shoulder-line angle is the baseline the 3D method must beat.
+
+## Checks
+
+Pass lines were set before each check ran; every review was blind to the tool's output and scored once.
+One reviewer (Hafiz), who is also the builder's client. Details: [results/checks.md](results/checks.md).
+
+| # | question | result | pass line | |
+|---|---|---|---|---|
+| 1 | Is the 2D pose usable? | 96% usable in close shots (48 of 50; wide 84%) | at least 80% close | **PASS** |
+| 2 | Is the angle right where the truth is known? (synthetic Blender set) | 3D error 7.6 deg (VideoPose3D), 2D 22.1 deg | 3D under 30 deg and lower than 2D | **PASS** (best case: synthetic players are easier) |
+| 3 | Would a coach agree? (v1.0, test split) | VideoPose3D within one arrow on 81 of 121 (67%); 2D 57% | at least 75%, and beats 2D | **FAIL** (stays on record) |
+| 3b | Would a coach agree? (v1.1, validation split, unseen matches) | VideoPose3D within one arrow on 94 of 120 (78%, 95% interval 70-85%); 2D 73% | at least 75%, and beats 2D | **PASS** (3D vs 2D not significant: McNemar p = 0.42) |
+| 4 | Does it find the receptions? | recall 112 of 112 (100%, 95% interval 97-100%) on 20 clips | at least 80% | **PASS** |
+| 5 | Is it fast enough? | not run yet (Phase 6) | under 3 min per 30 s clip | |
+
+Check 3 failed because v1.0 read the body too early (the first frame the ball is in reach, about 2 m
+before the touch). v1.1 reads it 0.32 s later; that rule was chosen on check 3's receptions and
+frozen, then tested on check 3b ([docs/v1.1-plan.md](docs/v1.1-plan.md)). Both results are reported.
 
 ## Layout
 
@@ -20,9 +40,10 @@ shoulder-line angle is the baseline the 3D method must beat.
 | `halfturn/` | the package: GSR labels and coverage, DuckDB, reception finder, 2D pose and smoothing, review screen, notebook builders, synthetic set |
 | `blender/build_synthetic.py` | builds and renders one synthetic clip inside Blender (run by `halfturn.synthetic`) |
 | `configs/base.yaml` | paths (data lives in `~/workspace/data/half-turn/`, outside git) and the defaults |
-| `notebooks/` | the heavy work runs on Kaggle: `phase0_kaggle.ipynb` (setup, smoke test), `phase1_kaggle.ipynb` (2D pose in reception windows, review videos) |
+| `notebooks/` | the heavy work runs on Kaggle: `phase0_kaggle.ipynb` (setup, smoke test), `phase1_kaggle.ipynb` (2D pose in reception windows, review videos), `v11_kaggle.ipynb` (v1.1: longer pose window, test and validation splits) |
 | `docs/data-terms.md` | data and model licences and how they are used |
-| `results/` | Phase 0 report, coverage table, synthetic set summary |
+| `docs/v1.1-plan.md` | why check 3 failed, what v1.1 changed, and how check 3b tested it |
+| `results/` | phase reports, the check results (`checks.md` summarises them), coverage table, synthetic set summary |
 | `tests/` | `pytest` |
 
 ## Run
@@ -46,6 +67,11 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m halfturn.pack3             # Phase 3: blind review pack for checks 1 and 3 (outside git)
 .venv/bin/python -m halfturn.review3 serve     # blind review screen at http://127.0.0.1:8766
 .venv/bin/python -m halfturn.review3 score     # checks 1 and 3, scored once -> results/check1.md, check3.md
+.venv/bin/python -m halfturn.miss3           # check 3 miss analysis, v1.1 rule on check 3 -> results/check3_misses.md, v11_dev.md
+.venv/bin/python -m halfturn.v11 init|find|notebook|smooth|cameras|lift|recheck   # v1.1 pipeline (own DuckDB)
+.venv/bin/python -m halfturn.pack3b            # check 3b blind pack on the validation split (outside git)
+.venv/bin/python -m halfturn.review3b serve    # check 3b review screen at http://127.0.0.1:8767
+.venv/bin/python -m halfturn.review3b score    # check 3b, scored once -> results/check3b.md
 .venv/bin/python -m halfturn.synthetic build   # render check 2's clips with Blender (configs/base.yaml: blender.exe)
 .venv/bin/python -m halfturn.synthetic check   # consistency checks -> results/synthetic_set.md
 ```
