@@ -43,6 +43,7 @@ frozen, then tested on check 3b ([docs/v1.1-plan.md](docs/v1.1-plan.md)). Both r
 | `notebooks/` | the heavy work runs on Kaggle: `phase0_kaggle.ipynb` (setup, smoke test), `phase1_kaggle.ipynb` (2D pose in reception windows, review videos), `v11_kaggle.ipynb` (v1.1: longer pose window, test and validation splits) |
 | `docs/data-terms.md` | data and model licences and how they are used |
 | `docs/v1.1-plan.md` | why check 3 failed, what v1.1 changed, and how check 3b tested it |
+| `docs/classifier-plan.md` | the action classifier: does 3D pose tell pass, shot, challenge and run apart better than 2D? |
 | `results/` | phase reports, the check results (`checks.md` summarises them), coverage table, synthetic set summary |
 | `tests/` | `pytest` |
 
@@ -72,6 +73,10 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m halfturn.pack3b            # check 3b blind pack on the validation split (outside git)
 .venv/bin/python -m halfturn.review3b serve    # check 3b review screen at http://127.0.0.1:8767
 .venv/bin/python -m halfturn.review3b score    # check 3b, scored once -> results/check3b.md
+.venv/bin/python -m halfturn.actions init       # action classifier: own DuckDB; train-split labels over HTTP
+.venv/bin/python -m halfturn.actions find       # pass/shot/challenge/run candidates from the labels -> results/actions_candidates.md
+.venv/bin/python -m halfturn.pack_actions       # labelling pack (outside git); the finder's guess never reaches the page
+.venv/bin/python -m halfturn.label_actions serve   # labelling screen at http://127.0.0.1:8768
 .venv/bin/python -m halfturn.synthetic build   # render check 2's clips with Blender (configs/base.yaml: blender.exe)
 .venv/bin/python -m halfturn.synthetic check   # consistency checks -> results/synthetic_set.md
 ```

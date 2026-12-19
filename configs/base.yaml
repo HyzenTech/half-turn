@@ -123,3 +123,35 @@ review3b:                    # check 3b (v1.1, docs/v1.1-plan.md). PRE-REGISTERE
   # Hafiz marks per item: reception yes/no; the frame of the first touch (he steps to it); the chest's facing (8 arrows)
   # or can't tell. Body shape is worked out from his arrow and the goal line (60/120); there are no shape buttons.
   # Every item before the 120th scored reception must be marked; items after it are not scored. Scored once, then frozen.
+
+actions:                     # action classifier (docs/classifier-plan.md). Hafiz: "Go with defaults" (2026-12-19, STOP C0)
+  duckdb: ~/workspace/data/half-turn/halfturn_actions.duckdb   # own file: v1.0 and v1.1 databases are never written
+  splits: [train, validation, test]   # train fits, validation chooses settings, test is scored once (check 6)
+  classes: [pass, shot, challenge, run]  # trained and scored; "other" is labelled and counted, never trained
+  window_s: {before: 1.0, after: 0.6}    # the classified window around the moment (40 frames at 25 fps)
+  pad_s: 0.5                 # pose is run on the window plus this each side (smoothing); the clip shown has the same pad
+  shot_events: [Shots on target, Shots off target, Goal, Penalty]   # GSR clips built around a shot
+  shot_clip_seconds:         # in these clips, a pass guess with its moment in this span becomes a shot guess (the plan's
+    Shots on target: [13, 19]  # "every candidate in a shot clip's middle seconds"); spans from where the path rule's
+    Shots off target: [13, 19] # shot guesses fell (13-19 s; goal clips 22-24 s), seen 2026-12-19 before any labelling
+    Goal: [20, 25]
+  finder:                    # candidates from the labels only; the finder's guess decides sampling, never the label
+    release_free_frames: 4   # pass or shot: after a hold ends, the ball is out of everyone's reach at least this long
+    release_speed_mps: 5.0   # and its median speed over the next frames (up to 10) is at least this
+    shot_free_frames: 1      # a shot guess needs only this (seen on SNGS-028: the keeper reached a 9 m shot a frame later)
+    shot_max_dist_m: 35      # shot guess: the kicker is within this of the goal his team attacks
+    shot_mouth_m: 9.0        # and the ball's path crosses the goal line within this of the centre (posts at 3.66)
+    shot_clip_mouth_m: 20.0  # in a shot clip (shot_events), a wider path still counts as a shot guess
+    challenge_m: 1.5         # challenge: two opponents within this of each other
+    challenge_ball_m: 2.0    # with the ball within this of both
+    challenge_min_frames: 3
+    run_speed_mps: 4.0       # run: the player's smoothed speed at least this
+    run_min_frames: 25       # for at least 1 s
+    run_ball_m: 3.0          # with the ball never within this, and he holds it at no point
+    dedupe_frames: 20        # one candidate per player within this many frames (priority shot, challenge, pass, run)
+  pack:                      # labelling pack: PRE-REGISTERED before any labelling or pose run
+    seed: 6
+    quota: {shot: all, pass: 115, challenge: 115, run: 115}  # per finder guess; drawn round-robin over the 9 matches
+    # Items are shown in one shuffled order (seed), classes mixed; the guess never reaches the page.
+    # Hafiz labels every built item: pass, shot, challenge, run, or other. If a class ends under 80 labelled windows,
+    # `python -m halfturn.pack_actions --more <class> <n>` adds the next ones of that guess in the same order.
