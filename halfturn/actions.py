@@ -303,7 +303,8 @@ def lift(cfg=None):
     n = con.execute("SELECT count(*) FROM candidates").fetchone()[0]
     con.close()
     print(f"candidates (the pack's windows): {n}")
-    smooth.load(cfg, run=RUN)
+    smooth.load(cfg, run=RUN, extra_runs=[r for r in ("actions_topup",)
+                                          if (cfg["paths"]["kaggle_out"] / r / "pose2d").exists()])
     orient.gsr_lift(cfg, tag="actions", cameras=False, shapes=False)
     d = np.load(cfg["paths"]["data"] / "lift" / "actions_pose3d.npz", allow_pickle=True)   # our own file
     got = len(np.unique(d["candidate_id"]))

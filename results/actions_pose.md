@@ -23,3 +23,15 @@ Output: ~/workspace/data/half-turn/lift/actions_pose3d.npz (candidate_id, frame,
 lifters' 3D joints) and table pose2d in halfturn_actions.duckdb. Nothing here has seen Hafiz's labels.
 
 Check 6 (the test) is pre-registered in configs/base.yaml check6, before any label exists.
+
+## Challenge top-up (2026-12-20)
+
+Hafiz's first labels left challenge at 51 and shot at 28, under the pre-registered 80 (results/action_labels.md).
+He chose "Top up, keep shot": `python -m halfturn.pack_actions --more challenge 90` added the next 90 challenge
+guesses in the same round-robin order (A441 to A530, 10 per match, 30 per split; the first 440 items and their
+order unchanged). Shot cannot be topped up (every shot guess was already in the pack) and stays its own class.
+
+Kaggle: private notebook hyzentech/half-turn-actions-topup, version 1, T4, 6.4 min, only the 90 new windows
+(`python -m halfturn.notebook_actions --run actions_topup --skip-done actions`): 5,831 poses, no frame without
+a box, 1.1 MB of keypoints. `python -m halfturn.actions lift` then lifted all 530 windows (34,061 frames, 345 s);
+the 440 earlier windows came out identical to the first lift.

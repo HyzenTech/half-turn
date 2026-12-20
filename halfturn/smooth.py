@@ -54,7 +54,8 @@ def window_grid(frames: np.ndarray, kpts: np.ndarray, score: np.ndarray):
     return np.arange(f0, f1 + 1), xy, sc
 
 
-def load(cfg: dict | None = None, run: str = "phase1") -> None:
+def load(cfg: dict | None = None, run: str = "phase1", extra_runs: list[str] | None = None) -> None:
+    """extra_runs: more pulled runs whose keypoints go into the same table (the classifier's top-up)."""
     import pandas as pd
     from halfturn.db import connect
     cfg = cfg or load_config()
@@ -63,7 +64,10 @@ def load(cfg: dict | None = None, run: str = "phase1") -> None:
     con = connect(cfg)
     clip_of = dict(con.execute("SELECT candidate_id, clip FROM candidates").fetchall())
     parts = []
-    for npz in sorted(src.rglob("SNGS-*.npz")):     # v1.1 keeps one folder per split
+    files = sorted(src.rglob("SNGS-*.npz"))          # v1.1 keeps one folder per split
+    for r in extra_runs or []:
+        files += sorted((cfg["paths"]["kaggle_out"] / r / "pose2d").rglob("SNGS-*.npz"))
+    for npz in files:
         d = np.load(npz)
         for cid in np.unique(d["candidate"]):
             m = d["candidate"] == cid

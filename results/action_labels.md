@@ -29,3 +29,6 @@ How his labels sit against the finder's guesses (described only; the finder is n
   challenges, so roughly 80 to 100 more windows would bring it to 80. They need his labels and a Kaggle pose run.
 - **Shot (28):** every shot guess (95) is already in the pack, so the top-up rule cannot add any. Of the 95,
   23 became shots (path rule and clip-timing rule together), 20 passes and 43 other. The test split has 9 shots.
+
+**Top-up (2026-12-20):** Hafiz chose "Top up, keep shot". 90 more challenge windows (A441 to A530) were added under
+the rule; shot stays a class of its own at 28. See results/actions_pose.md.
