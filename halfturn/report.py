@@ -1,0 +1,167 @@
+"""Phase 4: the per-team report (Q1 to Q5), in Opposition Scout's board style.
+
+    python -m halfturn.report halves     # once: each clip's half from its label file (read over HTTP, a few KB each)
+    python -m halfturn.report build      # v1.1 receptions -> build/reports/*.html (git-ignored: derived from SoccerNet)
+
+A team is a club across one match. SoccerNet GSR names teams "left" and "right" by the side of the camera
+view, and the sides swap at half-time, so club A is "left" in the first half and "right" in the second.
+Clubs have no names in the labels.
+
+Receptions are the v1.1 finder's candidates with a VideoPose3D angle (the main lifter), read 0.32 s after
+the ball comes within reach. They are not confirmed by an analyst (check 4: recall 100%, precision 56%).
+Body shape: angle between the body facing and the line to the goal attacked; open under 60 degrees,
+half-turned 60 to 120, closed over 120. Pressure: distance to the nearest opponent at the read frame.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+from pathlib import Path
+
+import duckdb
+import numpy as np
+import pandas as pd
+
+from halfturn.utils import load_config
+
+REPO = Path(__file__).resolve().parents[1]
+LOW_N = 8                                    # plan default: greyed under 8 receptions
+SHAPES = ["open", "half", "closed"]
+ZONES = ["defensive third", "middle third", "attacking third"]
+PRESSURE = ["under 3 m", "3 to 6 m", "over 6 m"]
+
+
+def v11_cfg():
+    from halfturn.v11 import config
+    return config()
+
+
+def halves_path(cfg) -> Path:
+    return cfg["paths"]["data"] / "gsr" / "clip_halves.json"
+
+
+def parse_half(game_time_start: str) -> int:
+    m = re.match(r"\s*(\d)\s*-", game_time_start or "")
+    if not m:
+        raise ValueError(f"no half in {game_time_start!r}")
+    return int(m.group(1))
+
+
+def fetch_halves(splits=("test", "validation")) -> dict:
+    """Each clip's half and start time; reads only the start of each label file (info comes first)."""
+    from halfturn.remote_zip import open_remote_zip
+    cfg = load_config()
+    out = {}
+    for split in splits:
+        z = open_remote_zip(cfg["gsr"]["repo"], cfg["gsr"]["zips"][split])
+        for n in sorted(x for x in z.namelist() if x.endswith("Labels-GameState.json")):
+            with z.open(n) as f:
+                head = f.read(4000).decode("utf-8", "ignore")
+            clip = n.split("/")[-2]
+            t = re.search(r'"game_time_start"\s*:\s*"([^"]+)"', head).group(1)
+            out[clip] = {"split": split, "half": parse_half(t), "game_time_start": t}
+    return out
+
+
+def club(team: str, half: int) -> str:
+    """Club A is the team on the left of the camera view in the first half."""
+    return "A" if (team == "left") == (half == 1) else "B"
+
+
+def attack_frame(team: str, x: float, y: float, facing_deg: float):
+    """Pitch position and facing turned so the team attacks toward +x (team left already does)."""
+    if team == "left":
+        return x, y, facing_deg
+    return -x, -y, (facing_deg + 360.0) % 360.0 - 180.0 if facing_deg is not None else None
+
+
+def zone(x_att: float) -> str:
+    return ZONES[0] if x_att < -17.5 else ZONES[2] if x_att > 17.5 else ZONES[1]
+
+
+def pressure_band(d: float) -> str | None:
+    if d is None or not np.isfinite(d):
+        return None
+    return PRESSURE[0] if d < 3 else PRESSURE[1] if d <= 6 else PRESSURE[2]
+
+
+def receptions(cfg=None) -> pd.DataFrame:
+    cfg = cfg or v11_cfg()
+    halves = json.loads(halves_path(cfg).read_text())
+    con = duckdb.connect(str(cfg["paths"]["duckdb"]), read_only=True)
+    r = con.sql("""
+        select r.candidate_id, r.clip, r.frame, r.read_frame, r.team, r.kind, r.pitch_x, r.pitch_y,
+               r.facing_vp, r.to_goal_vp, r.shape_vp, r.shape_2d, r.turning, c.track_id, c.jersey, c.role,
+               k.game_id, k.split,
+               (select min(sqrt((p.pitch_x - r.pitch_x)^2 + (p.pitch_y - r.pitch_y)^2)) from positions p
+                 where p.clip = r.clip and p.frame = r.read_frame and p.team is not null and p.team <> r.team
+                   and p.category in ('player', 'goalkeeper')) as opp_m
+        from receptions_shape r join candidates c using (candidate_id) join clips k on k.clip = r.clip
+        where r.shape_vp is not null
+    """).df()
+    con.close()
+    r["half"] = [halves[c]["half"] for c in r["clip"]]
+    r["club"] = [club(t, h) for t, h in zip(r.team, r["half"])]
+    att = [attack_frame(t, x, y, f) for t, x, y, f in zip(r.team, r.pitch_x, r.pitch_y, r.facing_vp)]
+    r["x_att"], r["y_att"], r["facing_att"] = zip(*att)
+    r["zone"] = [zone(x) for x in r.x_att]
+    r["pressure"] = [pressure_band(d) for d in r.opp_m]
+    r["player"] = [f"#{j}" if isinstance(j, str) and j.strip() else f"track {t} (no number)"
+                   for j, t in zip(r.jersey, r.track_id)]
+    return r
+
+
+def shares(df: pd.DataFrame) -> dict:
+    n = len(df)
+    c = df.shape_vp.value_counts()
+    return {"n": int(n), "low": bool(n < LOW_N), **{s: (float(c.get(s, 0) / n) if n else None) for s in SHAPES},
+            "counts": {s: int(c.get(s, 0)) for s in SHAPES}}
+
+
+def team_data(r: pd.DataFrame, game_id: int, club_id: str) -> dict:
+    t = r[(r.game_id == game_id) & (r.club == club_id)].sort_values(["clip", "frame"])
+    q1 = shares(t)
+    q2 = [{"label": z, **shares(t[t.zone == z])} for z in ZONES]
+    q3 = [{"label": p, **shares(t[t.pressure == p])} for p in PRESSURE]
+    q5 = sorted(({"player": p, **shares(g)} for p, g in t.groupby("player")),
+                key=lambda d: (d["low"], -(d["open"] or 0), -d["n"]))
+    pts = [{"id": row.candidate_id, "x": round(row.x_att, 2), "y": round(row.y_att, 2),
+            "facing": round(row.facing_att, 1), "shape": row.shape_vp, "player": row.player,
+            "clip": row.clip, "half": int(row.half), "zone": row.zone, "pressure": row.pressure,
+            "opp_m": None if pd.isna(row.opp_m) else round(float(row.opp_m), 1),
+            "to_goal": round(float(row.to_goal_vp), 0), "shape_2d": row.shape_2d, "turning": bool(row.turning)}
+           for row in t.itertuples()]
+    two_d = t.shape_2d.value_counts()
+    return {"game_id": int(game_id), "club": club_id, "split": t.split.iloc[0], "clips": int(t["clip"].nunique()),
+            "halves": sorted(int(h) for h in t["half"].unique()), "q1": q1, "q2": q2, "q3": q3, "q5": q5, "points": pts,
+            "shape_2d": {s: int(two_d.get(s, 0)) for s in SHAPES}}
+
+
+def build_all(cfg=None) -> list[dict]:
+    r = receptions(cfg)
+    return [team_data(r, g, c) for g in sorted(r.game_id.unique()) for c in ("A", "B")]
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("cmd", choices=["halves", "data", "build"])
+    a = ap.parse_args(argv)
+    cfg = v11_cfg()
+    if a.cmd == "halves":
+        h = fetch_halves()
+        halves_path(cfg).write_text(json.dumps(h, indent=1))
+        print(f"wrote {halves_path(cfg)}: {len(h)} clips, half 1: {sum(v['half'] == 1 for v in h.values())}")
+    elif a.cmd == "data":
+        for d in build_all(cfg):
+            q = d["q1"]
+            print(f"game {d['game_id']} club {d['club']} ({d['split']}, {d['clips']} clips, halves {d['halves']}): "
+                  f"n {q['n']}, open {q['open']:.0%} half {q['half']:.0%} closed {q['closed']:.0%}; "
+                  f"players {len(d['q5'])}, of them {sum(not p['low'] for p in d['q5'])} with 8 or more")
+    else:
+        from halfturn.report_page import write_reports
+        write_reports(build_all(cfg), cfg)
+
+
+if __name__ == "__main__":
+    main()
