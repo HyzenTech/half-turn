@@ -2,6 +2,7 @@
 
     python -m halfturn.actions init     # own DuckDB: clips; test and validation positions copied from v1.1; train over HTTP
     python -m halfturn.actions find     # candidates for pass, shot, challenge, run on all 3 splits -> results/actions_candidates.md
+    python -m halfturn.actions lift     # C2, after the Kaggle run: keypoints smoothed, both lifters -> lift/actions_pose3d.npz
 
 The finder's guess only decides which windows Hafiz is shown (configs/base.yaml actions.pack); his label is
 the class, and the guess never reaches the labelling page. Rules (actions.finder):
@@ -285,13 +286,37 @@ def report(cand: pd.DataFrame, clips: pd.DataFrame, cfg: dict):
     print("\n".join(L))
 
 
+def lift(cfg=None):
+    """Step C2, after the Kaggle run: the pack's windows -> table candidates (for the shared pose code), Kaggle
+    keypoints -> table pose2d (raw and smoothed), both lifters on the CPU -> <data>/lift/actions_pose3d.npz.
+    No camera and no body shape: the classifier uses root-relative joints only."""
+    import json
+    from halfturn import orient, smooth
+    from halfturn.db import connect
+    from halfturn.notebook_actions import RUN
+    from halfturn.pack_actions import out_dir
+    cfg = cfg or config()
+    key = pd.DataFrame(json.loads((out_dir(cfg) / "key.json").read_text()))[["candidate_id"]]
+    con = connect(cfg)
+    con.execute("""CREATE OR REPLACE TABLE candidates AS SELECT candidate_id, clip, moment AS frame, track_id, team
+                   FROM action_candidates WHERE candidate_id IN (SELECT candidate_id FROM key)""")
+    n = con.execute("SELECT count(*) FROM candidates").fetchone()[0]
+    con.close()
+    print(f"candidates (the pack's windows): {n}")
+    smooth.load(cfg, run=RUN)
+    orient.gsr_lift(cfg, tag="actions", cameras=False, shapes=False)
+    d = np.load(cfg["paths"]["data"] / "lift" / "actions_pose3d.npz", allow_pickle=True)   # our own file
+    got = len(np.unique(d["candidate_id"]))
+    print(f"lifted: {got} of {n} windows ({len(d['frame'])} frames); the rest had a joint missing for too long")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for c in ("init", "find"):
+    for c in ("init", "find", "lift"):
         sub.add_parser(c)
     a = ap.parse_args(argv)
-    {"init": init, "find": find}[a.cmd]()
+    {"init": init, "find": find, "lift": lift}[a.cmd]()
 
 
 if __name__ == "__main__":

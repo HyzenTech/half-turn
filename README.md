@@ -40,7 +40,7 @@ frozen, then tested on check 3b ([docs/v1.1-plan.md](docs/v1.1-plan.md)). Both r
 | `halfturn/` | the package: GSR labels and coverage, DuckDB, reception finder, 2D pose and smoothing, review screen, notebook builders, synthetic set |
 | `blender/build_synthetic.py` | builds and renders one synthetic clip inside Blender (run by `halfturn.synthetic`) |
 | `configs/base.yaml` | paths (data lives in `~/workspace/data/half-turn/`, outside git) and the defaults |
-| `notebooks/` | the heavy work runs on Kaggle: `phase0_kaggle.ipynb` (setup, smoke test), `phase1_kaggle.ipynb` (2D pose in reception windows, review videos), `v11_kaggle.ipynb` (v1.1: longer pose window, test and validation splits) |
+| `notebooks/` | the heavy work runs on Kaggle: `phase0_kaggle.ipynb` (setup, smoke test), `phase1_kaggle.ipynb` (2D pose in reception windows, review videos), `v11_kaggle.ipynb` (v1.1: longer pose window, test and validation splits), `actions_kaggle.ipynb` (classifier windows, all splits) |
 | `docs/data-terms.md` | data and model licences and how they are used |
 | `docs/v1.1-plan.md` | why check 3 failed, what v1.1 changed, and how check 3b tested it |
 | `docs/classifier-plan.md` | the action classifier: does 3D pose tell pass, shot, challenge and run apart better than 2D? |
@@ -77,6 +77,8 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m halfturn.actions find       # pass/shot/challenge/run candidates from the labels -> results/actions_candidates.md
 .venv/bin/python -m halfturn.pack_actions       # labelling pack (outside git); the finder's guess never reaches the page
 .venv/bin/python -m halfturn.label_actions serve   # labelling screen at http://127.0.0.1:8768
+.venv/bin/python -m halfturn.notebook_actions   # Kaggle notebook: 2D pose in the pack's windows (train, validation, test)
+.venv/bin/python -m halfturn.actions lift       # Kaggle keypoints smoothed, both lifters on CPU -> lift/actions_pose3d.npz
 .venv/bin/python -m halfturn.synthetic build   # render check 2's clips with Blender (configs/base.yaml: blender.exe)
 .venv/bin/python -m halfturn.synthetic check   # consistency checks -> results/synthetic_set.md
 ```

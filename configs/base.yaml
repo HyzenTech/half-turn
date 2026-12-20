@@ -155,3 +155,21 @@ actions:                     # action classifier (docs/classifier-plan.md). Hafi
     # Items are shown in one shuffled order (seed), classes mixed; the guess never reaches the page.
     # Hafiz labels every built item: pass, shot, challenge, run, or other. If a class ends under 80 labelled windows,
     # `python -m halfturn.pack_actions --more <class> <n>` adds the next ones of that guess in the same order.
+
+check6:                      # action classifier test (docs/classifier-plan.md). PRE-REGISTERED 2026-12-20, before any label exists
+  classes: [pass, shot, challenge, run]   # windows Hafiz labels "other" are left out of training and scoring
+  features:                  # the same windows (41 frames: 1.0 s before the moment to 0.6 s after), one player
+    2d: smoothed RTMPose keypoints, pelvis-relative, divided by the box height, plus keypoint scores
+    3d: VideoPose3D root-relative 17 joints (main); MotionBERT-Lite reported beside it, not the main 3D run
+    speed: a third run adding the player's speed from the labels; described only
+  models: [cnn1d, gru]       # cnn1d is the main model; both trained from scratch; class-weighted cross-entropy
+  baselines: [majority, logreg]   # logreg on per-window summary features (mean and spread of each input)
+  seeds: [0, 1, 2]
+  select_on: validation      # settings below chosen by validation macro-F1 (mean of the seeds), then frozen
+  grid: {width: [32, 64], dropout: [0.2, 0.4], lr: [0.001, 0.0003]}
+  max_epochs: 200            # early stopping on validation macro-F1, patience 20
+  train_on: train            # the 3 train-split matches; the final model is not retrained on validation
+  test_on: test              # the 3 test-split matches, run once after the settings are frozen
+  metric: macro_f1           # over the 4 classes, mean of the 3 seeds; per-class F1 and confusion matrix beside it
+  bootstrap: {resamples: 2000, unit: clip, seed: 7}   # paired: the same resampled test clips for 2D and 3D
+  pass_line: "3D macro-F1 above 2D with the paired 95% interval of the difference above 0, and the better model at least 0.15 above the majority baseline"

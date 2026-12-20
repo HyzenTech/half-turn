@@ -146,3 +146,25 @@ def test_shot_by_clip_time_only_moves_pass_guesses_in_the_span():
     assert d.guess.tolist() == ["pass", "shot", "challenge", "shot"]
     assert d.why.tolist() == ["", "clip_time", "", "path"]
     assert shot_by_clip_time(c, None, 25).guess.tolist() == c.guess.tolist()
+
+
+def test_actions_notebook_embeds_pose2d_and_carries_no_labels():
+    import nbformat
+    from halfturn.notebook_actions import NOTEBOOK
+    from halfturn.utils import REPO_ROOT
+    if not NOTEBOOK.exists():
+        return
+    nb = nbformat.read(NOTEBOOK, 4)
+    header = "%%writefile /tmp/halfturn/code/halfturn/pose2d.py\n"
+    cell = next(c.source for c in nb.cells if c.source.startswith(header))
+    assert cell[len(header):] == (REPO_ROOT / "halfturn" / "pose2d.py").read_text().strip(), \
+        "run: python -m halfturn.notebook_actions"
+    for c in nb.cells:
+        if c.source.startswith("%%writefile /tmp/halfturn/candidates_"):
+            for row in json.loads(c.source.split("\n", 1)[1]):
+                assert set(row) == {"candidate_id", "clip", "frame", "track_id"}
+    src = "\n".join(c.source for c in nb.cells          # the notebook's own cells and the candidate lists
+                    if c.cell_type == "code" and not c.source.startswith("%%writefile /tmp/halfturn/code/"))
+    for word in ("guess", '"shot"', '"challenge"', '"run"', "label"):
+        assert word not in src
+    assert "train.zip" in src and "valid.zip" in src and "test.zip" in src

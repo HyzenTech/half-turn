@@ -22,9 +22,12 @@ GSR_VALID_BYTES = 11169497921          # valid.zip on Hugging Face, from a HEAD 
 ZIP_BYTES = {"test": GSR_TEST_BYTES, "validation": GSR_VALID_BYTES}
 
 
-def build(candidates: dict[str, list[dict]], zips: dict[str, str], before: int, after: int) -> nbf.NotebookNode:
+def build(candidates: dict[str, list[dict]], zips: dict[str, str], before: int, after: int,
+          intro: str | None = None, out_name: str = "v11", zip_bytes: dict | None = None) -> nbf.NotebookNode:
+    """The notebook; intro, out_name and zip_bytes let the classifier's run (halfturn.notebook_actions) reuse it."""
     n = {s: len(c) for s, c in candidates.items()}
-    cells = [_md(f"""
+    zip_bytes = zip_bytes or ZIP_BYTES
+    cells = [_md(intro) if intro else _md(f"""
 # Half-Turn v1.1 on Kaggle: 2D pose with the longer window
 
 Private run for Project 4 (Half-Turn), v1.1 step 3.1b. It saves only small results (keypoints, no frames):
@@ -39,11 +42,11 @@ Private run for Project 4 (Half-Turn), v1.1 step 3.1b. It saves only small resul
 **private**.
 """),
         _md("## 0. Paths"),
-        _code("""
+        _code(f"""
 import json, os, subprocess, sys, time
 from pathlib import Path
 
-OUT = Path("/kaggle/working/v11") if Path("/kaggle/working").exists() else Path("v11_out")
+OUT = Path("/kaggle/working/{out_name}") if Path("/kaggle/working").exists() else Path("{out_name}_out")
 WORK = Path("/tmp/halfturn")
 CODE = WORK / "code"
 for p in (OUT, WORK, CODE / "halfturn"):
@@ -56,11 +59,11 @@ def run(cmd, log=None):
     text = r.stdout + r.stderr
     if log:
         with open(OUT / log, "a") as f:
-            f.write(f"$ {cmd}\\n{text}\\n")
+            f.write(f"$ {{cmd}}\\n{{text}}\\n")
     print("\\n".join(text.strip().splitlines()[-8:]))
-    print(f"[{time.time() - t:.0f} s, exit {r.returncode}]")
+    print(f"[{{time.time() - t:.0f}} s, exit {{r.returncode}}]")
     if r.returncode:
-        raise RuntimeError(f"failed: {cmd}")
+        raise RuntimeError(f"failed: {{cmd}}")
     return r.stdout
 """),
         _md("## 1. The repo's code and the candidate lists"),
@@ -75,7 +78,7 @@ def run(cmd, log=None):
         _code(f"""
 from huggingface_hub import hf_hub_download
 ZIPS = {{}}
-for split, name, size in {[(s, zips[s], ZIP_BYTES[s]) for s in candidates]!r}:
+for split, name, size in {[(s, zips[s], zip_bytes[s]) for s in candidates]!r}:
     t = time.time()
     ZIPS[split] = Path(hf_hub_download(repo_id="SoccerNet/SN-GSR-2025", filename=name, repo_type="dataset",
                                        local_dir=str(WORK / "gsr")))

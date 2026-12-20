@@ -2,7 +2,9 @@
 
 Status: written 2026-12-19 after Hafiz said "README, then classifier" (scope "Both", decided 2026-12-18).
 **Decisions taken 2026-12-19: "Go with defaults"** (all six as drafted below; shot stays its own class).
-Step C1 built the same day (finder, counts, labelling pack and page); at STOP C1. Every later step waits for
+Step C1 built the same day (finder, counts, labelling pack and page). C2 Kaggle run approved 2026-12-20 ("Yeah if
+thats better", run while he labels): pose and lifting done (results/actions_pose.md), check 6 pre-registered
+(configs/base.yaml check6) before any label exists; C2 ends when his labels are in. Every later step waits for
 his go at the STOP before it, and each Kaggle run is asked for separately.
 
 ## Where it comes from

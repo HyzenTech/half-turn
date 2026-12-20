@@ -186,9 +186,11 @@ def load_cameras(con) -> dict:
     return out
 
 
-def gsr_lift(cfg=None, tag="gsr"):
+def gsr_lift(cfg=None, tag="gsr", cameras=True, shapes=True):
     """Both lifters on every candidate window (table pose2d) -> table facing, then receptions_shape.
-    tag names the lifter's work files in <data>/lift (v1.0: gsr; v1.1: gsr_v11)."""
+    tag names the lifter's work files in <data>/lift (v1.0: gsr; v1.1: gsr_v11). The action classifier
+    (tag actions) needs only the root-relative 3D joints: cameras=False leaves the facings empty and
+    shapes=False skips receptions_shape."""
     from halfturn.db import connect
     cfg = cfg or load_config()
     con = connect(cfg)
@@ -215,13 +217,14 @@ def gsr_lift(cfg=None, tag="gsr"):
     rows = pd.DataFrame(rows, columns=["candidate_id", "clip", "frame"])
     k2d, sc, bx = np.concatenate(k2d), np.concatenate(sc), np.concatenate(bx)
     mb, vp = run_lifters(cfg, seq, k2d, sc, bx, tag)
-    res = facings_for_rows(rows, k2d, mb, vp, load_cameras(con), cfg)
+    res = facings_for_rows(rows, k2d, mb, vp, load_cameras(con) if cameras else {}, cfg)
     for m in METHODS:
         rows[f"facing_{m}"] = res[m]
     con.execute("CREATE OR REPLACE TABLE facing AS SELECT * FROM rows")
     np.savez_compressed(cfg["paths"]["data"] / "lift" / f"{tag}_pose3d.npz", candidate_id=rows.candidate_id.to_numpy(),
                         frame=rows.frame.to_numpy(), k2d=k2d.astype(np.float32), mb=mb, vp=vp)
-    reception_shapes(con, cfg)
+    if shapes:
+        reception_shapes(con, cfg)
     con.close()
 
 
