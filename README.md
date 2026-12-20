@@ -1,6 +1,6 @@
 # Half-Turn
 
-> **Work in progress (v1.1 checks done; next: the action classifier, then the report).** Not ready to use.
+> **Work in progress (checks 1 to 4 and 6 done; the report is a first draft at STOP 4).** Not ready to use.
 
 When a player gets the ball, is his body open to the pitch or closed to it? Coaches ask this every
 week, and today staff answer it by tagging video by hand. Half-Turn measures it from broadcast video:
@@ -88,6 +88,8 @@ python -m halfturn.train_actions features   # check 6 features from the frozen l
 python -m halfturn.train_actions select     # train, choose settings on validation (STOP C3)
 python -m halfturn.train_actions verify     # saved weights give the validation scores back
 python -m halfturn.train_actions test       # check 6, once, on the test split (results/check6.md)
+python -m halfturn.report halves           # each clip's half, from its label file (once)
+python -m halfturn.report build            # one report per club and match -> build/reports/ (git-ignored)
 .venv/bin/python -m halfturn.actions lift       # Kaggle keypoints smoothed, both lifters on CPU -> lift/actions_pose3d.npz
 .venv/bin/python -m halfturn.synthetic build   # render check 2's clips with Blender (configs/base.yaml: blender.exe)
 .venv/bin/python -m halfturn.synthetic check   # consistency checks -> results/synthetic_set.md

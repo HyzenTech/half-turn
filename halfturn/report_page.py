@@ -144,6 +144,41 @@ function showQ4() {
     `2D baseline said ${p.shape_2d || "–"}${p.turning ? "; turning fast at that moment (angle less sure)" : ""}.`;
   if (window.drawSkeleton) window.drawSkeleton(p.id);
 }
+
+// Q4: turnable 3D skeleton (VideoPose3D at the read frame, turned to the tool's pitch facing; drag to turn)
+const BONES = [[0,1],[1,2],[2,3],[0,4],[4,5],[5,6],[0,7],[7,8],[8,9],[9,10],[8,11],[11,12],[12,13],[8,14],[14,15],[15,16]];
+const LEFT = new Set([4,5,6,11,12,13]);
+let yaw = -55, elev = 18, curId = null;
+window.drawSkeleton = function (id) {
+  curId = id;
+  const host = document.getElementById("q4skel"), p = D.points.find(q => q.id === id);
+  if (!p || !p.skel) { host.textContent = "No 3D skeleton saved for this reception."; return; }
+  const a = yaw * Math.PI / 180, e = elev * Math.PI / 180;
+  const proj = ([x, y, z]) => { const u = Math.cos(a) * x + Math.sin(a) * y, v = -Math.sin(a) * x + Math.cos(a) * y;
+    return [u * 90, -(z * Math.cos(e) - v * Math.sin(e)) * 90, v * Math.cos(e) + z * Math.sin(e)]; };
+  const P = p.skel.map(proj), foot = Math.min(...p.skel.map(q => q[2]));
+  const svg = el("svg", {viewBox: "-110 -110 220 220", class: "pitch", style: "background:var(--paper);touch-action:none;cursor:grab"}, null);
+  const ring = []; for (let k = 0; k <= 48; k++) { const t = k / 48 * 2 * Math.PI; const q = proj([0.9 * Math.cos(t), 0.9 * Math.sin(t), foot]); ring.push(q[0] + "," + q[1]); }
+  el("polyline", {points: ring.join(" "), fill: "none", stroke: "var(--line)", "stroke-width": 1}, svg);
+  const g0 = proj([0, 0, foot]), g1 = proj([1.05, 0, foot]);
+  el("line", {x1: g0[0], y1: g0[1], x2: g1[0], y2: g1[1], stroke: "var(--ink)", "stroke-width": 1.4, "stroke-dasharray": "4 3"}, svg);
+  const tg = el("text", {x: g1[0] + 3, y: g1[1], "font-size": 9, fill: "var(--ink)", "font-weight": 800}, svg); tg.textContent = "attacking";
+  const f = p.facing * Math.PI / 180, f1 = proj([0.8 * Math.cos(f), 0.8 * Math.sin(f), foot]);
+  el("line", {x1: g0[0], y1: g0[1], x2: f1[0], y2: f1[1], stroke: C[p.shape], "stroke-width": 3, "stroke-linecap": "round"}, svg);
+  BONES.map(b => [b, (P[b[0]][2] + P[b[1]][2]) / 2]).sort((x, y) => y[1] - x[1]).forEach(([b]) =>
+    el("line", {x1: P[b[0]][0], y1: P[b[0]][1], x2: P[b[1]][0], y2: P[b[1]][1], "stroke-linecap": "round",
+      stroke: LEFT.has(b[1]) ? "#2b7359" : "var(--ink)", "stroke-width": 4}, svg));
+  el("circle", {cx: P[10][0], cy: P[10][1], r: 6, fill: "var(--paper)", stroke: "var(--ink)", "stroke-width": 2.5}, svg);
+  host.innerHTML = ""; host.appendChild(svg);
+  const n = document.createElement("div"); n.className = "note";
+  n.textContent = "Drag to turn. Dark green: left side. Coloured line on the floor: body facing; dashed: direction of attack.";
+  host.appendChild(n);
+};
+(() => { const host = document.getElementById("q4skel"); let x0 = null;
+  host.addEventListener("pointerdown", ev => { x0 = [ev.clientX, ev.clientY]; host.setPointerCapture(ev.pointerId); });
+  host.addEventListener("pointermove", ev => { if (!x0) return; yaw += (ev.clientX - x0[0]) * 0.6;
+    elev = Math.max(-10, Math.min(80, elev + (ev.clientY - x0[1]) * 0.4)); x0 = [ev.clientX, ev.clientY]; drawSkeleton(curId); });
+  host.addEventListener("pointerup", () => { x0 = null; }); host.addEventListener("pointercancel", () => { x0 = null; }); })();
 sel.addEventListener("change", showQ4); showQ4();
 """
 
@@ -172,7 +207,7 @@ def summary(d: dict) -> list[str]:
                      f"against {far['closed']:.0%} of {far['n']} with more than 6 m.")
     else:
         lines.append("Too few receptions under close pressure to compare.")
-    lines.append("Pick any reception to see it on the pitch (3D skeleton: next step).")
+    lines.append("Pick any reception to see it on the pitch and turn its 3D skeleton.")
     ok = [p for p in d["q5"] if not p["low"]]
     lines.append(f"{len(ok)} of {len(d['q5'])} players have {LOW_N} or more receptions; the rest are greyed."
                  + (f" Most open of those: {ok[0]['player']} ({ok[0]['open']:.0%} of {ok[0]['n']})." if ok else ""))
@@ -213,9 +248,9 @@ Club {esc(d['club'])} is the team on the left of the camera in the first half (t
 <section class="q"><h2><span class="id">Q3</span>{qs[2][1]}</h2><div class="qsum">The same split by the distance to the nearest opponent at the moment the body is read.</div>
 <div id="q3tab"></div></section>
 
-<section class="q"><h2><span class="id">Q4</span>{qs[3][1]}</h2><div class="qsum">Pick a reception: its arrow is drawn large, the others faint.</div>
+<section class="q"><h2><span class="id">Q4</span>{qs[3][1]}</h2><div class="qsum">Pick a reception: its arrow is drawn large on the pitch, and its 3D skeleton (VideoPose3D, at the moment the body is read) can be turned by dragging.</div>
 <select id="q4sel" aria-label="reception"></select><p id="q4txt"></p>
-<div class="cols"><div id="q4pitch"></div><div id="q4skel" class="note">The turnable 3D skeleton comes in the next step.</div></div></section>
+<div class="cols"><div id="q4pitch"></div><div id="q4skel"></div></div></section>
 
 <section class="q"><h2><span class="id">Q5</span>{qs[4][1]}</h2><div class="qsum">Players of this club, by open share; under {LOW_N} receptions greyed and listed last.</div>
 <div id="q5tab"></div></section>

@@ -112,6 +112,29 @@ def receptions(cfg=None) -> pd.DataFrame:
     return r
 
 
+H36M_L, H36M_R = (4, 11), (1, 14)          # left hip and shoulder, right hip and shoulder (H36M order)
+
+
+def skeleton_pitch(X: np.ndarray, facing_deg: float) -> np.ndarray:
+    """VideoPose3D joints (17,3; x right, y down, z away, root-relative) -> pitch-like frame (x, y, up),
+    turned about the vertical so the skeleton's own facing equals facing_deg (the tool's pitch angle)."""
+    X = np.asarray(X, float)
+    H = np.stack([X[:, 0], X[:, 2], -X[:, 1]], 1)          # (x, z, up): right-handed, up = -y
+    across = (H[H36M_L[0]] + H[H36M_L[1]] - H[H36M_R[0]] - H[H36M_R[1]])[:2]
+    fwd = np.array([across[1], -across[0]])                # facing the camera: left side at +x, forward -z
+    rot = np.radians(facing_deg) - np.arctan2(fwd[1], fwd[0])
+    c, s = np.cos(rot), np.sin(rot)
+    out = H.copy()
+    out[:, 0], out[:, 1] = c * H[:, 0] - s * H[:, 1], s * H[:, 0] + c * H[:, 1]
+    return out
+
+
+def skeletons(cfg) -> dict:
+    with np.load(cfg["paths"]["data"] / "lift" / "gsr_v11_pose3d.npz", allow_pickle=True) as z:
+        cid, fr, vp = z["candidate_id"], z["frame"], z["vp"]
+    return {(str(c), int(f)): i for i, (c, f) in enumerate(zip(cid, fr))}, vp
+
+
 def shares(df: pd.DataFrame) -> dict:
     n = len(df)
     c = df.shape_vp.value_counts()
@@ -119,7 +142,7 @@ def shares(df: pd.DataFrame) -> dict:
             "counts": {s: int(c.get(s, 0)) for s in SHAPES}}
 
 
-def team_data(r: pd.DataFrame, game_id: int, club_id: str) -> dict:
+def team_data(r: pd.DataFrame, game_id: int, club_id: str, skel=None) -> dict:
     t = r[(r.game_id == game_id) & (r.club == club_id)].sort_values(["clip", "frame"])
     q1 = shares(t)
     q2 = [{"label": z, **shares(t[t.zone == z])} for z in ZONES]
@@ -132,6 +155,11 @@ def team_data(r: pd.DataFrame, game_id: int, club_id: str) -> dict:
             "opp_m": None if pd.isna(row.opp_m) else round(float(row.opp_m), 1),
             "to_goal": round(float(row.to_goal_vp), 0), "shape_2d": row.shape_2d, "turning": bool(row.turning)}
            for row in t.itertuples()]
+    if skel is not None:
+        idx, vp = skel
+        for p, row in zip(pts, t.itertuples()):
+            i = idx.get((row.candidate_id, int(row.read_frame)))
+            p["skel"] = None if i is None else np.round(skeleton_pitch(vp[i], row.facing_att), 3).tolist()
     two_d = t.shape_2d.value_counts()
     return {"game_id": int(game_id), "club": club_id, "split": t.split.iloc[0], "clips": int(t["clip"].nunique()),
             "halves": sorted(int(h) for h in t["half"].unique()), "q1": q1, "q2": q2, "q3": q3, "q5": q5, "points": pts,
@@ -139,8 +167,10 @@ def team_data(r: pd.DataFrame, game_id: int, club_id: str) -> dict:
 
 
 def build_all(cfg=None) -> list[dict]:
+    cfg = cfg or v11_cfg()
     r = receptions(cfg)
-    return [team_data(r, g, c) for g in sorted(r.game_id.unique()) for c in ("A", "B")]
+    sk = skeletons(cfg)
+    return [team_data(r, g, c, sk) for g in sorted(r.game_id.unique()) for c in ("A", "B")]
 
 
 def main(argv=None):
