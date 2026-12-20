@@ -2,9 +2,11 @@
 
     python -m halfturn.label_actions serve [--port 8768]   # then open http://127.0.0.1:8768
     python -m halfturn.label_actions status                # how many labelled, by label (not by guess)
+    python -m halfturn.label_actions freeze --note "..."   # at STOP C2, on Hafiz's word: no more changes
 
 The page sees only pack.json and items/*.json: no finder guess. Labels go to private/review/actions_labels.json
-(git-ignored), one of pass, shot, challenge, run or other per item. Freezing the labels comes at STOP C2.
+(git-ignored), one of pass, shot, challenge, run or other per item. `freeze` copies them to actions_labels_frozen.json
+(with a sha256 and the counts); after that the page cannot change a label and training reads only the frozen file.
 """
 from __future__ import annotations
 
@@ -111,14 +113,57 @@ def status():
     print(f"labelled {sum(c.values())} of {len(items)}: " + ", ".join(f"{k} {c.get(k, 0)}" for k in LABELS))
 
 
+def freeze_labels(labels: dict, items: list[str], note: str = "") -> dict:
+    """The frozen record: every pack item must carry a label."""
+    import hashlib
+    missing = [i for i in items if not labels.get(i, {}).get("label")]
+    if missing:
+        raise SystemExit(f"not frozen: {len(missing)} items unlabelled (first {missing[:5]})")
+    lab = {i: labels[i]["label"] for i in items}
+    blob = json.dumps(lab, sort_keys=True).encode()
+    return {"frozen_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "n": len(lab), "note": note,
+            "counts": dict(sorted(Counter(lab.values()).items())),
+            "sha256": hashlib.sha256(blob).hexdigest(), "labels": lab}
+
+
+def load_frozen(cfg) -> dict:
+    """Frozen labels {item id: label}, checked against their sha256. Training reads only these."""
+    import hashlib
+    _, _, frozen = paths(cfg)
+    if not frozen.exists():
+        raise SystemExit("labels are not frozen yet (python -m halfturn.label_actions freeze)")
+    f = json.loads(frozen.read_text())
+    if hashlib.sha256(json.dumps(f["labels"], sort_keys=True).encode()).hexdigest() != f["sha256"]:
+        raise SystemExit("frozen labels do not match their sha256")
+    return f["labels"]
+
+
+def freeze(note: str = ""):
+    cfg = config()
+    pack, labels, frozen = paths(cfg)
+    if frozen.exists():
+        raise SystemExit(f"already frozen: {frozen}")
+    items = json.loads((pack / "pack.json").read_text())["items"]
+    rec = freeze_labels(load_labels(labels), items, note)
+    frozen.write_text(json.dumps(rec, indent=1))
+    print(f"frozen {rec['n']} labels {rec['counts']} sha256 {rec['sha256'][:12]} -> {frozen}")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("serve")
     s.add_argument("--port", type=int, default=8768)
     sub.add_parser("status")
+    f = sub.add_parser("freeze")
+    f.add_argument("--note", default="")
     a = ap.parse_args(argv)
-    serve(a.port) if a.cmd == "serve" else status()
+    if a.cmd == "serve":
+        serve(a.port)
+    elif a.cmd == "freeze":
+        freeze(a.note)
+    else:
+        status()
 
 
 if __name__ == "__main__":

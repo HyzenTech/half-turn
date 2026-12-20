@@ -168,3 +168,14 @@ def test_actions_notebook_embeds_pose2d_and_carries_no_labels():
     for word in ("guess", '"shot"', '"challenge"', '"run"', "label"):
         assert word not in src
     assert "train.zip" in src and "valid.zip" in src and "test.zip" in src
+
+
+def test_freeze_labels_needs_every_item_and_hashes():
+    import pytest
+    from halfturn.label_actions import freeze_labels
+    lab = {"A001": {"label": "pass"}, "A002": {"label": "other"}}
+    rec = freeze_labels(lab, ["A001", "A002"], "n")
+    assert rec["labels"] == {"A001": "pass", "A002": "other"} and rec["counts"] == {"other": 1, "pass": 1}
+    assert len(rec["sha256"]) == 64
+    with pytest.raises(SystemExit):
+        freeze_labels(lab, ["A001", "A002", "A003"])
