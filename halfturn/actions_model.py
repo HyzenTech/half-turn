@@ -2,13 +2,15 @@
 
 Runs in the pose environment (torch; numpy only besides), started by halfturn.train_actions:
 
-    poseenv/bin/python -m halfturn.actions_model select --features F.npz --out DIR --grid GRID.json
+    poseenv/bin/python -m halfturn.actions_model select  --features F.npz --out DIR --grid GRID.json
+    poseenv/bin/python -m halfturn.actions_model predict --features F.npz --out DIR --split test   # step C4
 
 Pre-registered in configs/base.yaml check6: a small 1D CNN (main) and a GRU, from scratch, class-weighted
 cross-entropy, seeds 0 1 2, the grid width x dropout x lr chosen by validation macro-F1 (mean of the seeds),
 at most 200 epochs with early stopping on validation macro-F1 (patience 20). Baselines: majority class and
 logistic regression on per-window summary features (mean and spread of each input channel).
-`select` reads only the train and validation rows; the test rows are not predicted until step C4 (not written yet).
+`select` reads only the train and validation rows. `predict` loads the saved weights (no training) and writes
+the predictions for one split; with --split validation it must give back select's scores (a check before C4).
 """
 from __future__ import annotations
 
@@ -195,15 +197,53 @@ def select(features: Path, out: Path, grid: dict, seeds: list[int], models: list
     print(f"wrote {out / 'select.json'}")
 
 
+def predict_split(features: Path, out: Path, split: str):
+    """Saved weights -> predictions for one split's windows (no training, no choosing)."""
+    import torch
+    torch.set_num_threads(4)
+    d = np.load(features, allow_pickle=True)
+    sel = json.loads((out / "select.json").read_text())
+    rows = np.where(d["split"] == split)[0]
+    tr = np.where(d["split"] == "train")[0]
+    y = d["y"]
+    res = {"split": split, "id": d["id"][rows].tolist(), "clip": d["clip"][rows].tolist(),
+           "y": y[rows].tolist(), "preds": {}}
+    maj = int(np.bincount(y[tr]).argmax())
+    res["preds"]["majority"] = [[maj] * len(rows)]
+    for fs in sorted({c["features"] for c in sel["chosen"].values()}):
+        nz = np.load(out / f"norm_{fs}.npz")
+        X = ((d[f"X_{fs}"] - nz["mu"]) / nz["sd"]).astype(np.float32)
+        lg = torch.load(out / f"logreg_{fs}.pt")
+        S = ((summary(X) - lg["mu"]) / lg["sd"]).astype(np.float32)
+        lin = torch.nn.Linear(S.shape[1], len(CLASSES))
+        lin.load_state_dict(lg["state"])
+        res["preds"][f"logreg_{fs}"] = [predict(lin, S[rows]).tolist()]
+    for name, c in sel["chosen"].items():
+        nz = np.load(out / f"norm_{c['features']}.npz")
+        X = ((d[f"X_{c['features']}"] - nz["mu"]) / nz["sd"]).astype(np.float32)
+        res["preds"][name] = []
+        for s in c["seeds"]:
+            m = make_model(c["model"], X.shape[-1], c["width"], c["dropout"])
+            m.load_state_dict(torch.load(out / f"{name}_seed{s['seed']}.pt"))
+            res["preds"][name].append(predict(m, X[rows]).tolist())
+    path = out / f"preds_{split}.json"
+    path.write_text(json.dumps(res))
+    print(f"wrote {path}: {len(rows)} windows, {len(res['preds'])} models")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["select"])
+    ap.add_argument("cmd", choices=["select", "predict"])
     ap.add_argument("--features", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--grid", type=Path, required=True)
+    ap.add_argument("--grid", type=Path)
+    ap.add_argument("--split", default="validation")
     a = ap.parse_args(argv)
-    g = json.loads(a.grid.read_text())
-    select(a.features, a.out, g["grid"], g["seeds"], g["models"])
+    if a.cmd == "select":
+        g = json.loads(a.grid.read_text())
+        select(a.features, a.out, g["grid"], g["seeds"], g["models"])
+    else:
+        predict_split(a.features, a.out, a.split)
 
 
 if __name__ == "__main__":

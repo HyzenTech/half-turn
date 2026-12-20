@@ -2,7 +2,7 @@
 
 Each check's pass line was written before it ran, and each blind review was scored once; the files
 linked below are the record and are not edited afterwards. One reviewer (Hafiz), who is also the
-builder's client. Updated 2026-12-19, after check 3b.
+builder's client. Updated 2026-12-20, after check 6.
 
 | # | question | data | result | pass line | verdict | record |
 |---|---|---|---|---|---|---|
@@ -11,6 +11,7 @@ builder's client. Updated 2026-12-19, after check 3b.
 | 3 | Would a coach agree? (v1.0) | 121 receptions, test split | VideoPose3D 81/121 (67%, 58-75%); MotionBERT-Lite 78; 2D 69 (57%); McNemar p = 0.065 | VideoPose3D within one arrow on at least 75%, and more than 2D | **FAIL** | [check3.md](check3.md) |
 | 3b | Would a coach agree? (v1.1) | 120 receptions, validation split (3 matches not seen before) | VideoPose3D 94/120 (78%, 70-85%); MotionBERT-Lite 104 (87%); 2D 88 (73%); McNemar p = 0.418 | the same as check 3 | PASS | [check3b.md](check3b.md) |
 | 4 | Does it find the receptions? | 20 clips reviewed end to end | recall 112/112 (100%, 97-100%); precision 56% | recall at least 80% | PASS | [check4.md](check4.md) |
+| 6 | Does 3D pose tell actions apart better than 2D? | 88 labelled windows, test split (games 7, 8, 11), 3 seeds | macro-F1 1D CNN: 3D (VideoPose3D) 0.483, 2D 0.523; 3D minus 2D -0.041, paired 95% interval -0.149 to +0.060; majority 0.117 | 3D above 2D, paired interval above 0, best model 0.15 over majority | **FAIL** | [check6.md](check6.md) |
 | 5 | Is it fast enough to use? | one 30 s clip on the RTX 4050 | not run yet (Phase 6) | under 3 min | | |
 
 ## How to read checks 3 and 3b

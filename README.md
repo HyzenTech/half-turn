@@ -27,11 +27,16 @@ One reviewer (Hafiz), who is also the builder's client. Details: [results/checks
 | 3 | Would a coach agree? (v1.0, test split) | VideoPose3D within one arrow on 81 of 121 (67%); 2D 57% | at least 75%, and beats 2D | **FAIL** (stays on record) |
 | 3b | Would a coach agree? (v1.1, validation split, unseen matches) | VideoPose3D within one arrow on 94 of 120 (78%, 95% interval 70-85%); 2D 73% | at least 75%, and beats 2D | **PASS** (3D vs 2D not significant: McNemar p = 0.42) |
 | 4 | Does it find the receptions? | recall 112 of 112 (100%, 95% interval 97-100%) on 20 clips | at least 80% | **PASS** |
+| 6 | Does 3D pose tell actions apart better than 2D? (pass, shot, challenge, run; test matches unseen) | macro-F1 1D CNN: 3D 0.483, 2D 0.523; difference -0.041 (95% interval -0.149 to +0.060); majority 0.117 | 3D above 2D with the interval above 0, and 0.15 over majority | **FAIL** (no detectable gain from 3D) |
 | 5 | Is it fast enough? | not run yet (Phase 6) | under 3 min per 30 s clip | |
 
 Check 3 failed because v1.0 read the body too early (the first frame the ball is in reach, about 2 m
 before the touch). v1.1 reads it 0.32 s later; that rule was chosen on check 3's receptions and
 frozen, then tested on check 3b ([docs/v1.1-plan.md](docs/v1.1-plan.md)). Both results are reported.
+
+Check 6 is the action classifier ([docs/classifier-plan.md](docs/classifier-plan.md), [results/check6.md](results/check6.md)):
+Hafiz labelled 530 windows blind, 278 of them one of the four actions; trained on 3 matches, settings chosen on 3,
+tested once on 3 more. 3D pose did not beat 2D.
 
 ## Layout
 
@@ -81,6 +86,8 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 python -m halfturn.label_actions freeze --note "..."   # freeze the labels (STOP C2)
 python -m halfturn.train_actions features   # check 6 features from the frozen labels
 python -m halfturn.train_actions select     # train, choose settings on validation (STOP C3)
+python -m halfturn.train_actions verify     # saved weights give the validation scores back
+python -m halfturn.train_actions test       # check 6, once, on the test split (results/check6.md)
 .venv/bin/python -m halfturn.actions lift       # Kaggle keypoints smoothed, both lifters on CPU -> lift/actions_pose3d.npz
 .venv/bin/python -m halfturn.synthetic build   # render check 2's clips with Blender (configs/base.yaml: blender.exe)
 .venv/bin/python -m halfturn.synthetic check   # consistency checks -> results/synthetic_set.md

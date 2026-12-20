@@ -206,3 +206,15 @@ def test_macro_f1_and_majority():
     y = np.array([0, 0, 1, 2, 3]); p = np.zeros(5, int)
     f, per = macro_f1(y, p)
     assert abs(per[0] - 2 * 2 / (2 * 2 + 3)) < 1e-9 and per[1:] == [0.0, 0.0, 0.0] and abs(f - per[0] / 4) < 1e-9
+
+
+def test_judge_and_paired_bootstrap():
+    import numpy as np
+    from halfturn.train_actions import judge, paired_bootstrap
+    assert judge(0.6, 0.5, 0.01, 0.13)["pass"]
+    assert not judge(0.6, 0.5, -0.01, 0.13)["pass"]
+    assert not judge(0.5, 0.6, 0.01, 0.13)["pass"]
+    assert not judge(0.27, 0.2, 0.01, 0.13)["pass"]
+    y = np.array([0, 1, 2, 3] * 3); clips = np.repeat(["a", "b", "c"], 4)
+    fa, fb = paired_bootstrap(y, clips, [y], [np.zeros(12, int)], 50, 7)
+    assert (fa == 1.0).all() and (fb < 1).all()
