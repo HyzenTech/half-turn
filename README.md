@@ -78,6 +78,9 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m halfturn.pack_actions       # labelling pack (outside git); the finder's guess never reaches the page
 .venv/bin/python -m halfturn.label_actions serve   # labelling screen at http://127.0.0.1:8768
 .venv/bin/python -m halfturn.notebook_actions   # Kaggle notebook: 2D pose in the pack's windows (train, validation, test)
+python -m halfturn.label_actions freeze --note "..."   # freeze the labels (STOP C2)
+python -m halfturn.train_actions features   # check 6 features from the frozen labels
+python -m halfturn.train_actions select     # train, choose settings on validation (STOP C3)
 .venv/bin/python -m halfturn.actions lift       # Kaggle keypoints smoothed, both lifters on CPU -> lift/actions_pose3d.npz
 .venv/bin/python -m halfturn.synthetic build   # render check 2's clips with Blender (configs/base.yaml: blender.exe)
 .venv/bin/python -m halfturn.synthetic check   # consistency checks -> results/synthetic_set.md

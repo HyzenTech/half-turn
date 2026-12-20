@@ -1,0 +1,95 @@
+{
+ "frozen": "2026-12-20, step C3, before any test-split prediction",
+ "chosen_by": "validation macro-F1, mean of seeds 0 1 2, over the pre-registered grid",
+ "fixed": {
+  "batch": 32,
+  "optimizer": "Adam",
+  "loss": "class-weighted cross-entropy (train counts)",
+  "early_stopping": "validation macro-F1, patience 20, max 200 epochs; weights from the best epoch",
+  "inputs": "standardised per channel with train-split mean and spread",
+  "logreg": "summary features (mean, spread over time), L2 1e-3, LBFGS; no grid"
+ },
+ "models": {
+  "cnn1d_2d": {
+   "features": "2d",
+   "model": "cnn1d",
+   "width": 64,
+   "dropout": 0.2,
+   "lr": 0.001,
+   "val_macro_f1_mean": 0.55
+  },
+  "gru_2d": {
+   "features": "2d",
+   "model": "gru",
+   "width": 64,
+   "dropout": 0.2,
+   "lr": 0.001,
+   "val_macro_f1_mean": 0.475
+  },
+  "cnn1d_3d": {
+   "features": "3d",
+   "model": "cnn1d",
+   "width": 32,
+   "dropout": 0.2,
+   "lr": 0.001,
+   "val_macro_f1_mean": 0.502
+  },
+  "gru_3d": {
+   "features": "3d",
+   "model": "gru",
+   "width": 64,
+   "dropout": 0.2,
+   "lr": 0.001,
+   "val_macro_f1_mean": 0.449
+  },
+  "cnn1d_mb": {
+   "features": "mb",
+   "model": "cnn1d",
+   "width": 32,
+   "dropout": 0.2,
+   "lr": 0.001,
+   "val_macro_f1_mean": 0.453
+  },
+  "gru_mb": {
+   "features": "mb",
+   "model": "gru",
+   "width": 64,
+   "dropout": 0.2,
+   "lr": 0.001,
+   "val_macro_f1_mean": 0.36
+  },
+  "cnn1d_2d_speed": {
+   "features": "2d_speed",
+   "model": "cnn1d",
+   "width": 64,
+   "dropout": 0.4,
+   "lr": 0.001,
+   "val_macro_f1_mean": 0.583
+  },
+  "gru_2d_speed": {
+   "features": "2d_speed",
+   "model": "gru",
+   "width": 64,
+   "dropout": 0.4,
+   "lr": 0.001,
+   "val_macro_f1_mean": 0.483
+  },
+  "cnn1d_3d_speed": {
+   "features": "3d_speed",
+   "model": "cnn1d",
+   "width": 64,
+   "dropout": 0.2,
+   "lr": 0.001,
+   "val_macro_f1_mean": 0.527
+  },
+  "gru_3d_speed": {
+   "features": "3d_speed",
+   "model": "gru",
+   "width": 64,
+   "dropout": 0.2,
+   "lr": 0.001,
+   "val_macro_f1_mean": 0.436
+  }
+ },
+ "weights": "~/workspace/data/half-turn/actions_models/ (private; not in git)"
+}

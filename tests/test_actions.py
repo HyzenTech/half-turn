@@ -179,3 +179,30 @@ def test_freeze_labels_needs_every_item_and_hashes():
     assert len(rec["sha256"]) == 64
     with pytest.raises(SystemExit):
         freeze_labels(lab, ["A001", "A002", "A003"])
+
+
+def test_fill_time_interpolates_and_edges():
+    import numpy as np
+    from halfturn.train_actions import fill_time
+    a = np.array([[np.nan, np.nan], [1.0, np.nan], [np.nan, np.nan], [3.0, np.nan]])
+    f = fill_time(a)
+    assert f[:, 0].tolist() == [1.0, 1.0, 2.0, 3.0] and f[:, 1].tolist() == [0.0] * 4
+
+
+def test_features_2d_pelvis_relative_and_scaled():
+    import numpy as np
+    from halfturn.train_actions import features_2d
+    xy = np.zeros((3, 17, 2)); xy[:, 11] = [100, 200]; xy[:, 12] = [110, 200]; xy[:, 0] = [105, 100]
+    xy[1, 5] = np.nan
+    sc = np.full((3, 17), 0.9)
+    f = features_2d(xy, sc, np.full(3, 50.0)).reshape(3, 17, 3)
+    assert np.allclose(f[:, 0, :2], [0.1 * 0 + 0.0, -2.0])      # nose 100 px above pelvis, box 50 px
+    assert f[1, 5, 2] == 0.0 and f[0, 5, 2] == 0.9 and np.isfinite(f).all()
+
+
+def test_macro_f1_and_majority():
+    import numpy as np
+    from halfturn.actions_model import macro_f1
+    y = np.array([0, 0, 1, 2, 3]); p = np.zeros(5, int)
+    f, per = macro_f1(y, p)
+    assert abs(per[0] - 2 * 2 / (2 * 2 + 3)) < 1e-9 and per[1:] == [0.0, 0.0, 0.0] and abs(f - per[0] / 4) < 1e-9
