@@ -1,0 +1,61 @@
+{
+ "date": "2026-12-21",
+ "hardware": {
+  "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU, 6141 MiB, 617.71",
+  "cpu": "13th Gen Intel(R) Core(TM) i7-13650HX",
+  "pose_env": "2.1.2+cu121 1.3.2",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39"
+ },
+ "clips": [
+  {
+   "clip": "SNGS-121",
+   "candidates": 10,
+   "candidates_v11": 10,
+   "same_candidates": true,
+   "with_3d": 8,
+   "poses_2d": 593,
+   "device_2d": "cuda:0",
+   "frames_decoded": 484,
+   "same_shape_vp": 8,
+   "compared": 10,
+   "facing_vp_diff_deg_median": 0.02,
+   "facing_vp_diff_deg_max": 0.07,
+   "report_pages": 2,
+   "stages_s": {
+    "labels to positions": 0.21,
+    "reception finder": 0.12,
+    "2D pose (GPU)": 20.84,
+    "smoothing": 0.23,
+    "cameras": 0.29,
+    "lifting, facing, body shape (GPU)": 8.2,
+    "report pages": 0.08
+   },
+   "total_s": 29.97
+  },
+  {
+   "clip": "SNGS-120",
+   "candidates": 18,
+   "candidates_v11": 18,
+   "same_candidates": true,
+   "with_3d": 18,
+   "poses_2d": 1146,
+   "device_2d": "cuda:0",
+   "frames_decoded": 501,
+   "same_shape_vp": 18,
+   "compared": 18,
+   "facing_vp_diff_deg_median": 0.04,
+   "facing_vp_diff_deg_max": 0.75,
+   "report_pages": 2,
+   "stages_s": {
+    "labels to positions": 0.23,
+    "reception finder": 0.13,
+    "2D pose (GPU)": 20.86,
+    "smoothing": 0.35,
+    "cameras": 0.37,
+    "lifting, facing, body shape (GPU)": 9.15,
+    "report pages": 0.11
+   },
+   "total_s": 31.21
+  }
+ ]
+}

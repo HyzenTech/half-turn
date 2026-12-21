@@ -29,7 +29,7 @@ to 3D tell you more than the flat image does?
 | 3 | Would a coach agree? (first rule) | 3D within one arrow on 81 of 121 (67%), 2D 57% | **FAIL** |
 | 3b | Would a coach agree? (0.32 s rule, unseen matches) | 3D 94 of 120 (78%), 2D 88 (73%), p = 0.42 | PASS, narrowly |
 | 4 | Does it find the receptions? | recall 112 of 112; precision 56% | PASS |
-| 5 | Is it fast enough? | not measured yet | |
+| 5 | Is it fast enough? | 30 s per 30 s clip on a laptop RTX 4050 (busiest clip 31 s); line 180 s | PASS |
 | 6 | Does 3D tell actions apart better than 2D? | 3D 0.483, 2D 0.523; difference -0.041 (-0.149 to +0.060) | **FAIL** |
 
 ## What the reports show (all 12 match/club reports)

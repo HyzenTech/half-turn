@@ -2,7 +2,7 @@
 
 > **Version 1 (v1), December 2026.** Built and checked on SoccerNet broadcast clips only. Two of its
 > checks failed and are kept on record: read the [limitations](#limitations-read-before-use) before
-> using its numbers. Own-video mode (a fixed camera you film yourself) is planned for a later version.
+> using its numbers. Own-video mode (a fixed camera you film yourself) is planned for v1.2.
 
 "Receive on the half-turn" and "open your body to the pitch" are core coaching ideas: a player who
 receives open can play forward on his first touch. Coaches ask about it every week, but checking it
@@ -47,7 +47,7 @@ the results mean: [results/final.md](results/final.md).
 | 3 | Would a coach agree? (first reading rule) | 3D within one of 8 arrows on 81 of 121 (67%); 2D 57% | at least 75%, and beats 2D | **FAIL**, kept on record |
 | 3b | Would a coach agree? (0.32 s rule, unseen matches) | 3D within one arrow on 94 of 120 (78%, 95% interval 70 to 85%); 2D 73% | the same | **PASS**, but 3D's lead over 2D is not significant (p = 0.42) |
 | 4 | Does it find the receptions? | recall 112 of 112 (100%) on 20 clips; precision 56% | recall at least 80% | **PASS** |
-| 5 | Is it fast enough to use? | not measured yet | under 3 minutes per 30 s clip | |
+| 5 | Is it fast enough to use? | 30 s for one 30 s clip on a laptop RTX 4050, labels and frames to report (busiest test clip 31 s) | under 3 minutes per 30 s clip | **PASS** |
 | 6 | Does 3D pose tell actions apart better than 2D? (pass, shot, challenge, run) | macro-F1 3D 0.483, 2D 0.523; difference -0.041 (95% interval -0.149 to +0.060) | 3D above 2D with the interval above 0 | **FAIL**: no gain from 3D found |
 
 Check 3 failed because the first rule read the body too early: at the first frame the ball came
@@ -97,7 +97,7 @@ needs nothing beyond `requirements.txt`. It reads the pipeline's results from
 
 - **Broadcast only, labelled clips only.** v1 runs on SoccerNet Game State Reconstruction clips, which
   come with player boxes, tracks and pitch positions. It cannot take a raw video yet. Own-video mode
-  is planned for a later version and will need a fixed camera.
+  is planned for v1.2 and will need a fixed camera.
 - **Short clips, not whole matches.** Each match here is 14 to 21 clips of 30 s around events. Clubs
   have no names in the labels (A and B), and some players have no shirt number (shown as a track).
 - **Receptions are not confirmed.** Reports use every candidate, and about 44% of candidates are not
@@ -110,7 +110,8 @@ needs nothing beyond `requirements.txt`. It reads the pipeline's results from
 - **Small players are noisy.** Players far from the camera are small and their pose is less reliable;
   frames without a camera fit are skipped. Camera errors turn into angle errors.
 - **One reviewer.** Every human check was scored by one person, who is also the builder's client.
-- **Speed is not measured yet** (check 5).
+- **Speed was measured on labelled clips.** Check 5's 30 s per clip starts from SoccerNet's labels; own-video
+  mode will add detection, tracking and calibration time.
 - **Research use only.** The numbers are derived from SoccerNet, whose FAQ says research use only; no
   video frames are in this repo or its demo.
 
@@ -143,6 +144,8 @@ pose runs on Kaggle (`notebooks/`); everything else runs on a laptop CPU. The co
 .venv/bin/python -m halfturn.review3b score    # check 3b, scored once
 .venv/bin/python -m halfturn.report halves     # each clip's half, from its label file (once)
 .venv/bin/python -m halfturn.report build      # reports -> build/reports/
+.venv/bin/python -m halfturn.check5 fetch|run  # check 5: one test clip, timed once on a GPU pose env (results/check5.md)
+.venv/bin/python -m halfturn.site_evidence     # numbers for the portfolio story (no frames)
 ```
 
 The action classifier (check 6):

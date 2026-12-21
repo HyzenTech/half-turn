@@ -48,7 +48,7 @@ def checks() -> list[dict]:
          "recall": [112, 112], "precision": 0.56, "line": 0.80},
         {"id": "6", "question": "Does 3D tell actions apart better than 2D?", "verdict": "FAIL", "source": "results/check6.md",
          "macro_f1": {"3D": round(c6["f1_3d"], 3), "2D": round(c6["f1_2d"], 3), "majority": round(c6["majority"], 3)},
-         "diff_interval": [round(v, 3) for v in c6["ci"]]},
+         "diff": round(c6["diff"], 3), "diff_interval": [round(v, 3) for v in c6["ci"]]},
     ]
     # the record must say the same thing
     need(r"48/50", "checks.md"), need(r"7\.6 deg", "checks.md"), need(r"81/121", "checks.md")
