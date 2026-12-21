@@ -102,6 +102,7 @@ def receptions(cfg=None) -> pd.DataFrame:
     """).df()
     con.close()
     r["half"] = [halves[c]["half"] for c in r["clip"]]
+    r["game_time_start"] = [halves[c]["game_time_start"] for c in r["clip"]]
     r["club"] = [club(t, h) for t, h in zip(r.team, r["half"])]
     att = [attack_frame(t, x, y, f) for t, x, y, f in zip(r.team, r.pitch_x, r.pitch_y, r.facing_vp)]
     r["x_att"], r["y_att"], r["facing_att"] = zip(*att)
@@ -142,13 +143,34 @@ def shares(df: pd.DataFrame) -> dict:
             "counts": {s: int(c.get(s, 0)) for s in SHAPES}}
 
 
+def view(t: pd.DataFrame, mask, kind: str, key: str, label: str) -> dict:
+    """Q1 to Q3 for one view of a club's receptions (the whole club, one player or one clip)."""
+    sub = t[mask]
+    two_d = sub.shape_2d.value_counts()
+    return {"key": key, "kind": kind, "label": label, "ids": [int(i) for i in np.flatnonzero(np.asarray(mask))],
+            "clips": int(sub["clip"].nunique()), "q1": shares(sub),
+            "q2": [{"label": z, **shares(sub[sub.zone == z])} for z in ZONES],
+            "q3": [{"label": p, **shares(sub[sub.pressure == p])} for p in PRESSURE],
+            "shape_2d": {s: int(two_d.get(s, 0)) for s in SHAPES}}
+
+
+def clip_label(row) -> str:
+    """row: one reception as a Series (row.clip would be pandas' clip method, so use row["clip"])."""
+    t = str(row["game_time_start"]).split("-", 1)[-1].strip()
+    return f"{row['clip']} ({'first' if row['half'] == 1 else 'second'} half, {t})"
+
+
 def team_data(r: pd.DataFrame, game_id: int, club_id: str, skel=None) -> dict:
-    t = r[(r.game_id == game_id) & (r.club == club_id)].sort_values(["clip", "frame"])
-    q1 = shares(t)
-    q2 = [{"label": z, **shares(t[t.zone == z])} for z in ZONES]
-    q3 = [{"label": p, **shares(t[t.pressure == p])} for p in PRESSURE]
+    t = r[(r.game_id == game_id) & (r.club == club_id)].sort_values(["clip", "frame"]).reset_index(drop=True)
     q5 = sorted(({"player": p, **shares(g)} for p, g in t.groupby("player")),
                 key=lambda d: (d["low"], -(d["open"] or 0), -d["n"]))
+    views = [view(t, np.ones(len(t), bool), "club", "club", f"Whole club ({len(t)} receptions)")]
+    for p in sorted(t.player.unique(), key=lambda p: (-(t.player == p).sum(), p)):
+        views.append(view(t, (t.player == p).to_numpy(), "player", "p:" + p, p))
+    for c, g in t.groupby("clip", sort=True):
+        views.append(view(t, (t["clip"] == c).to_numpy(), "clip", "c:" + c, clip_label(g.iloc[0])))
+    for v in views:
+        v["lines"] = summary_lines(v, q5)
     pts = [{"id": row.candidate_id, "x": round(row.x_att, 2), "y": round(row.y_att, 2),
             "facing": round(row.facing_att, 1), "shape": row.shape_vp, "player": row.player,
             "clip": row.clip, "half": int(row.half), "zone": row.zone, "pressure": row.pressure,
@@ -160,10 +182,41 @@ def team_data(r: pd.DataFrame, game_id: int, club_id: str, skel=None) -> dict:
         for p, row in zip(pts, t.itertuples()):
             i = idx.get((row.candidate_id, int(row.read_frame)))
             p["skel"] = None if i is None else np.round(skeleton_pitch(vp[i], row.facing_att), 3).tolist()
-    two_d = t.shape_2d.value_counts()
+    club_v = views[0]
     return {"game_id": int(game_id), "club": club_id, "split": t.split.iloc[0], "clips": int(t["clip"].nunique()),
-            "halves": sorted(int(h) for h in t["half"].unique()), "q1": q1, "q2": q2, "q3": q3, "q5": q5, "points": pts,
-            "shape_2d": {s: int(two_d.get(s, 0)) for s in SHAPES}}
+            "halves": sorted(int(h) for h in t["half"].unique()), "q1": club_v["q1"], "q2": club_v["q2"],
+            "q3": club_v["q3"], "q5": q5, "points": pts, "shape_2d": club_v["shape_2d"], "views": views}
+
+
+def summary_lines(v: dict, q5: list[dict]) -> list[str]:
+    """The five 'In short' lines for one view (Q5 always compares the whole club)."""
+    q1 = v["q1"]
+    if q1["n"] == 0:
+        return ["No receptions in this view."] * 5
+    big = [z for z in v["q2"] if not z["low"]]
+    worst = max(big, key=lambda z: z["closed"]) if big else None
+    pr = {p["label"]: p for p in v["q3"]}
+    close, far = pr["under 3 m"], pr["over 6 m"]
+    lines = [f"Received open {q1['open']:.0%}, half-turned {q1['half']:.0%}, closed {q1['closed']:.0%} "
+             f"({q1['n']} receptions{', under ' + str(LOW_N) + ': too few to trust' if q1['low'] else ''})."]
+    lines.append(f"Most often closed in the {worst['label']} ({worst['closed']:.0%} of {worst['n']})."
+                 if worst else "Too few receptions in each third to compare.")
+    if not close["low"] and not far["low"]:
+        lines.append(f"Under pressure (opponent under 3 m) closed {close['closed']:.0%} of {close['n']}, "
+                     f"against {far['closed']:.0%} of {far['n']} with more than 6 m.")
+    else:
+        lines.append("Too few receptions under close pressure to compare.")
+    lines.append("Pick any reception to see it on the pitch and turn its 3D skeleton.")
+    ok = [p for p in q5 if not p["low"]]
+    if v["kind"] == "player":
+        me = next(p for p in q5 if p["player"] == v["label"])
+        lines.append(f"{v['label']} has {me['n']} receptions, under {LOW_N}: too few to rank against teammates."
+                     if me["low"] else
+                     f"{v['label']} ranks {ok.index(me) + 1} of the {len(ok)} players with {LOW_N} or more by open share.")
+    else:
+        lines.append(f"{len(ok)} of {len(q5)} players have {LOW_N} or more receptions in the club's clips; the rest are greyed."
+                     + (f" Most open of those: {ok[0]['player']} ({ok[0]['open']:.0%} of {ok[0]['n']})." if ok else ""))
+    return lines
 
 
 def build_all(cfg=None) -> list[dict]:

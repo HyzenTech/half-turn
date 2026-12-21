@@ -41,3 +41,35 @@ def test_skeleton_pitch_faces_the_given_angle():
         fwd = np.array([across[1], -across[0]])
         assert abs(((np.degrees(np.arctan2(fwd[1], fwd[0])) - ang) + 180) % 360 - 180) < 1e-6
         assert P[10, 2] > 0.7       # head stays up
+
+
+def _toy_receptions():
+    import pandas as pd
+    rows = []
+    for i in range(20):
+        rows.append({"candidate_id": f"c{i}", "clip": f"SNGS-00{i % 3}", "frame": i, "read_frame": i + 8,
+                     "game_id": 1, "club": "A" if i < 15 else "B", "split": "test", "half": 1 + (i % 3 == 2),
+                     "game_time_start": "1 - 05:00" if i % 3 != 2 else "2 - 50:10",
+                     "player": f"#{i % 4}", "shape_vp": ["open", "half", "closed"][i % 3], "shape_2d": "half",
+                     "x_att": -40 + 4 * i, "y_att": 0.0, "facing_att": 10.0 * i, "to_goal_vp": 30.0,
+                     "opp_m": float(i % 8), "turning": False})
+    r = pd.DataFrame(rows)
+    from halfturn.report import pressure_band, zone
+    r["zone"] = [zone(x) for x in r.x_att]
+    r["pressure"] = [pressure_band(d) for d in r.opp_m]
+    return r
+
+
+def test_team_views_partition_the_club():
+    from halfturn.report import team_data
+    d = team_data(_toy_receptions(), 1, "A")
+    views = d["views"]
+    assert views[0]["kind"] == "club" and views[0]["q1"]["n"] == 15 == len(d["points"])
+    for kind in ("player", "clip"):
+        ids = sorted(i for v in views if v["kind"] == kind for i in v["ids"])
+        assert ids == list(range(15))                     # every reception in exactly one view of each kind
+    for v in views:
+        assert len(v["lines"]) == 5
+        assert all(d["points"][i]["player"] == v["label"] for i in v["ids"]) if v["kind"] == "player" else True
+    clip_labels = [v["label"] for v in views if v["kind"] == "clip"]
+    assert clip_labels[2] == "SNGS-002 (second half, 50:10)"

@@ -64,6 +64,9 @@ table.nums th { text-align:right; font-size:11px; text-transform:uppercase; lett
 table.nums th:first-child, table.nums td:first-child { text-align:left; }
 table.nums td { padding:5px 6px; border-bottom:1px solid var(--line); text-align:right; }
 tr.low td { color:var(--grey); }
+tr.me td { background:var(--you); color:var(--ink); font-weight:800; }
+.picker { margin:0 0 12px; font-weight:700; }
+.picker select { min-width:min(420px, 100%); }
 .chip { display:inline-block; font-size:11px; font-weight:800; padding:0 6px; margin-left:6px; border:1px solid var(--ink); }
 .chip.low { background:#e4e1d4; color:#5f6a62; border-color:#b9b5a4; }
 .bar { display:flex; height:26px; border:2px solid var(--ink); margin:4px 0 6px; }
@@ -114,32 +117,51 @@ function bar(s) {
 }
 function rows(list, first) {
   return `<table class="nums"><tr><th>${first}</th><th>n</th><th>open</th><th>half</th><th>closed</th></tr>` +
-    list.map(r => `<tr class="${r.low ? "low" : ""}"><td>${r.label || r.player}${r.low ? '<span class="chip low">under 8</span>' : ""}</td>
+    list.map(r => `<tr class="${r.low ? "low" : ""}"><td>${esc(r.label || r.player)}${r.low ? '<span class="chip low">under 8</span>' : ""}</td>
       <td>${r.n}</td><td>${pct(r.open)}</td><td>${pct(r.half)}</td><td>${pct(r.closed)}</td></tr>`).join("") + "</table>";
 }
-// Q1
-document.getElementById("q1bar").innerHTML = bar(D.q1);
-D.points.forEach(p => arrow(pitch.q1 || (pitch.q1 = pitch(document.getElementById("q1pitch"))), p));
-// Q2
-document.getElementById("q2tab").innerHTML = rows(D.q2, "zone");
-const s2 = pitch(document.getElementById("q2pitch"), {thirds: true});
-D.points.filter(p => p.shape === "closed").forEach(p => arrow(s2, p));
-// Q3
-document.getElementById("q3tab").innerHTML = rows(D.q3, "nearest opponent");
-// Q5
-document.getElementById("q5tab").innerHTML = rows(D.q5, "player");
-// Q4
-const sel = document.getElementById("q4sel");
-D.points.forEach((p, i) => { const o = document.createElement("option"); o.value = i;
-  o.textContent = `${p.player} · ${p.shape} · ${p.zone} · ${p.opp_m == null ? "no opponent seen" : p.opp_m + " m to opponent"} · ${p.clip}`;
-  sel.appendChild(o); });
+const esc = t => String(t).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const QN = ["Q1", "Q2", "Q3", "Q4", "Q5"];
+const sel = document.getElementById("q4sel"), vsel = document.getElementById("vsel");
+let V = D.views[0];
+function showView(key) {
+  V = D.views.find(v => v.key === key) || D.views[0];
+  vsel.value = V.key;
+  const pts = V.ids.map(i => D.points[i]);
+  document.getElementById("vnote").innerHTML = V.kind === "club" ? "" :
+    `Showing ${esc(V.label)}: ${V.q1.n} receptions in ${V.clips} clip${V.clips === 1 ? "" : "s"}` +
+    (V.q1.low ? `<span class="chip low">under 8: too few to trust</span>` : "") + `. Q5 still compares the whole club.`;
+  document.getElementById("insum").innerHTML = V.lines.map((t, i) => `<li><span><b>${QN[i]}</b></span><span>${esc(t)}</span></li>`).join("");
+  document.getElementById("q1bar").innerHTML = V.q1.n ? bar(V.q1) : "";
+  document.getElementById("q1two").textContent = `2D baseline on the same receptions: open ${V.shape_2d.open}, half ${V.shape_2d.half}, closed ${V.shape_2d.closed}.`;
+  const h1 = document.getElementById("q1pitch"); h1.innerHTML = "";
+  const s1 = pitch(h1); pts.forEach(p => arrow(s1, p));
+  document.getElementById("q2tab").innerHTML = rows(V.q2, "zone");
+  const h2 = document.getElementById("q2pitch"); h2.innerHTML = "";
+  const s2 = pitch(h2, {thirds: true}); pts.filter(p => p.shape === "closed").forEach(p => arrow(s2, p));
+  document.getElementById("q3tab").innerHTML = rows(V.q3, "nearest opponent");
+  document.getElementById("q5tab").innerHTML = rows(D.q5, "player");
+  if (V.kind === "player") document.querySelectorAll("#q5tab tr").forEach(tr => {
+    if (tr.cells[0] && tr.cells[0].firstChild && tr.cells[0].firstChild.textContent === V.label) tr.classList.add("me"); });
+  sel.innerHTML = "";
+  V.ids.forEach(i => { const p = D.points[i], o = document.createElement("option"); o.value = i;
+    o.textContent = `${p.player} · ${p.shape} · ${p.zone} · ${p.opp_m == null ? "no opponent seen" : p.opp_m + " m to opponent"} · ${p.clip}`;
+    sel.appendChild(o); });
+  const enc = encodeURIComponent(V.key);
+  if (location.hash.slice(1) !== enc) history.replaceState(null, "", V.kind === "club" ? location.pathname + location.search : "#" + enc);
+  showQ4();
+}
+D.views.forEach(v => { const o = document.createElement("option"); o.value = v.key;
+  o.textContent = v.kind === "club" ? v.label : (v.kind === "player" ? "Player " : "Clip ") + v.label + (v.kind === "player" ? ` (${v.q1.n})` : "");
+  if (v.kind === "club") vsel.insertBefore(o, vsel.firstChild); else document.getElementById("vg_" + v.kind).appendChild(o); });
 function showQ4() {
   const host = document.getElementById("q4pitch"); host.innerHTML = "";
   const svg = pitch(host), k = +sel.value;
-  D.points.forEach((p, i) => { if (i !== k) arrow(svg, p, false); });
+  if (!V.ids.length) { document.getElementById("q4txt").textContent = "No receptions in this view."; document.getElementById("q4skel").innerHTML = ""; return; }
+  V.ids.forEach(i => { if (i !== k) arrow(svg, D.points[i], false); });
   arrow(svg, D.points[k], true);
   const p = D.points[k];
-  document.getElementById("q4txt").innerHTML = `<b>${p.player}</b>, ${p.shape} (${p.to_goal}° from the line to goal), ` +
+  document.getElementById("q4txt").innerHTML = `<b>${esc(p.player)}</b>, ${p.shape} (${p.to_goal}° from the line to goal), ` +
     `${p.zone}, ${p.opp_m == null ? "no opponent in the labels" : p.opp_m + " m from the nearest opponent"}; ` +
     `2D baseline said ${p.shape_2d || "–"}${p.turning ? "; turning fast at that moment (angle less sure)" : ""}.`;
   if (window.drawSkeleton) window.drawSkeleton(p.id);
@@ -179,7 +201,10 @@ window.drawSkeleton = function (id) {
   host.addEventListener("pointermove", ev => { if (!x0) return; yaw += (ev.clientX - x0[0]) * 0.6;
     elev = Math.max(-10, Math.min(80, elev + (ev.clientY - x0[1]) * 0.4)); x0 = [ev.clientX, ev.clientY]; drawSkeleton(curId); });
   host.addEventListener("pointerup", () => { x0 = null; }); host.addEventListener("pointercancel", () => { x0 = null; }); })();
-sel.addEventListener("change", showQ4); showQ4();
+sel.addEventListener("change", showQ4);
+vsel.addEventListener("change", () => showView(vsel.value));
+window.addEventListener("hashchange", () => showView(decodeURIComponent(location.hash.slice(1))));
+showView(decodeURIComponent(location.hash.slice(1)));
 """
 
 
@@ -191,33 +216,9 @@ def title(d: dict) -> str:
     return f"Match {d['game_id']}, club {d['club']}"
 
 
-def summary(d: dict) -> list[str]:
-    q1 = d["q1"]
-    big = [z for z in d["q2"] if not z["low"]]
-    worst = max(big, key=lambda z: z["closed"]) if big else None
-    pr = {p["label"]: p for p in d["q3"]}
-    close, far = pr["under 3 m"], pr["over 6 m"]
-    lines = [f"Received open {q1['open']:.0%}, half-turned {q1['half']:.0%}, closed {q1['closed']:.0%} ({q1['n']} receptions)."]
-    if worst:
-        lines.append(f"Most often closed in the {worst['label']} ({worst['closed']:.0%} of {worst['n']}).")
-    else:
-        lines.append("Too few receptions in each third to compare.")
-    if not close["low"] and not far["low"]:
-        lines.append(f"Under pressure (opponent under 3 m) closed {close['closed']:.0%} of {close['n']}, "
-                     f"against {far['closed']:.0%} of {far['n']} with more than 6 m.")
-    else:
-        lines.append("Too few receptions under close pressure to compare.")
-    lines.append("Pick any reception to see it on the pitch and turn its 3D skeleton.")
-    ok = [p for p in d["q5"] if not p["low"]]
-    lines.append(f"{len(ok)} of {len(d['q5'])} players have {LOW_N} or more receptions; the rest are greyed."
-                 + (f" Most open of those: {ok[0]['player']} ({ok[0]['open']:.0%} of {ok[0]['n']})." if ok else ""))
-    return lines
-
-
 def render(d: dict) -> str:
-    lines = summary(d)
     halves = " and ".join({1: "first half", 2: "second half"}[h] for h in d["halves"])
-    data = json.dumps({k: d[k] for k in ("q1", "q2", "q3", "q5", "points")}).replace("</", "<\\/")
+    data = json.dumps({k: d[k] for k in ("q5", "points", "views")}).replace("</", "<\\/")
     qs = [("Q1", "How often does he receive open, half-turned or closed?"),
           ("Q2", "Where on the pitch does he receive closed?"),
           ("Q3", "Does pressure close him?"),
@@ -231,14 +232,16 @@ def render(d: dict) -> str:
 <h1>{esc(title(d))}</h1>
 <div class="sub">SoccerNet GSR {esc(d['split'])} split, {d['clips']} clips of 30 s ({halves}); {d['q1']['n']} receptions with a 3D angle.
 Club {esc(d['club'])} is the team on the left of the camera in the first half (the labels give no club names).</div></header>
-<div class="summary"><h2>In short</h2><ol>{''.join(f'<li><span><b>{q}</b></span><span>{esc(t)}</span></li>' for (q, _), t in zip(qs, lines))}</ol>
+<div class="picker"><label for="vsel">Show</label> <select id="vsel"><optgroup id="vg_player" label="One player (receptions)"></optgroup><optgroup id="vg_clip" label="One clip"></optgroup></select>
+<div id="vnote" class="note"></div></div>
+<div class="summary"><h2>In short</h2><ol id="insum"></ol>
 <div class="sure">{HOW_SURE}</div></div>
 
 <section class="q"><h2><span class="id">Q1</span>{qs[0][1]}</h2>
 <div class="qsum">Share of receptions by body shape: angle between the body facing and the line to the goal attacked
 (open under 60°, half-turned 60 to 120°, closed over 120°).</div>
 <div class="cols"><div><div id="q1bar"></div><div class="key"><i style="background:var(--open)"></i>open<i style="background:var(--half)"></i>half-turned<i style="background:var(--closed)"></i>closed</div>
-<p class="note">2D baseline on the same receptions: open {d['shape_2d']['open']}, half {d['shape_2d']['half']}, closed {d['shape_2d']['closed']}.</p></div>
+<p class="note" id="q1two"></p></div>
 <div id="q1pitch"></div></div>
 <div class="note">One arrow per reception, pointing where the body faces; the team attacks to the right.</div></section>
 
