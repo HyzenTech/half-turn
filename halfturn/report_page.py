@@ -27,7 +27,7 @@ WEAK_SPOTS = [
     "compression, crowding or real kits), so its 7.6 degree error is a best case.",
     "Receptions are the finder's candidates, not confirmed by an analyst: it finds every reception (check 4, recall "
     "100%) but about 44% of candidates are not receptions (precision 56%).",
-    "Only short clips: SoccerNet GSR has 30 s clips around events, 13 to 21 per match here, not the whole match. "
+    "Only short clips: SoccerNet GSR has 30 s clips around events, 14 to 21 per match here, not the whole match. "
     "Clubs have no names in the labels, and some players have no shirt number (shown as a track).",
     "Players far from the camera are small and their pose is noisy; frames without a camera fit are skipped.",
     "One reviewer, who is also the client, scored every check. Speed (check 5) is not measured yet.",
