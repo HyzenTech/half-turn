@@ -17,8 +17,8 @@ HOW_SURE = ("<b>How sure:</b> on synthetic players with a known truth the 3D ang
             "(check 3).")
 
 WEAK_SPOTS = [
-    "Check 3 FAILED: v1.0 read the body too early, and a coach agreed within one arrow on only 67% (81 of 121) "
-    "against a 75% line. v1.1 reads 0.32 s later and passed check 3b (78%), but its 95% interval (70 to 85%) reaches "
+    "Check 3 FAILED: the first rule read the body too early, and a coach agreed within one arrow on only 67% (81 of "
+    "121) against a 75% line. The rule now reads 0.32 s later and passed check 3b (78%), but its 95% interval (70 to 85%) reaches "
     "below the line, and 3D beat the 2D baseline by too little to be sure (McNemar p = 0.42).",
     "Check 6 FAILED: 3D pose did not tell pass, shot, challenge and run apart better than 2D on unseen matches "
     "(macro-F1 0.483 against 0.523; difference -0.041, 95% interval -0.149 to +0.060). Challenge ended with 77 "
@@ -34,8 +34,10 @@ WEAK_SPOTS = [
     "Closed is not a mistake: shielding near the touchline is often right. The report does not grade players.",
 ]
 
-LIMITS = ("Half-Turn v1.1, work in progress. Numbers come from SoccerNet Game State Reconstruction labels "
-          "(research use; no video frames are shown) and the tool's own pose estimates.")
+LIMITS = ("Half-Turn v1. Numbers come from the labels of SoccerNet Game State Reconstruction (Somers et al., "
+          "CVPRW 2024; Hugging Face lists GPL-3.0, SoccerNet's FAQ says research use only, not commercial) and the "
+          "tool's own pose estimates (RTMPose 2D, VideoPose3D 3D). No video frames are shown. Angles are estimates, "
+          "not truth, and the report does not grade players.")
 
 CSS = """
 :root { --ink:#0c3b22; --paper:#fff8d6; --page:#f4efd9; --muted:#4f6b5a; --line:#c9c2a3; --grey:#8d9a8f;
@@ -228,7 +230,7 @@ def render(d: dict) -> str:
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Half-Turn: {esc(title(d))}</title><link rel="icon" href="data:,"><style>{CSS}</style></head>
 <body><main>
-<header class="top"><div class="kicker">Half-Turn report · body shape when receiving · v1.1 draft</div>
+<header class="top"><div class="kicker">Half-Turn v1 report · body shape when receiving</div>
 <h1>{esc(title(d))}</h1>
 <div class="sub">SoccerNet GSR {esc(d['split'])} split, {d['clips']} clips of 30 s ({halves}); {d['q1']['n']} receptions with a 3D angle.
 Club {esc(d['club'])} is the team on the left of the camera in the first half (the labels give no club names).</div></header>

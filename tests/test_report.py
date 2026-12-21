@@ -73,3 +73,14 @@ def test_team_views_partition_the_club():
         assert all(d["points"][i]["player"] == v["label"] for i in v["ids"]) if v["kind"] == "player" else True
     clip_labels = [v["label"] for v in views if v["kind"] == "clip"]
     assert clip_labels[2] == "SNGS-002 (second half, 50:10)"
+
+
+def test_report_page_makes_no_outside_requests():
+    import re
+    from halfturn.report import team_data
+    from halfturn.report_page import render
+    page = render(team_data(_toy_receptions(), 1, "A"))
+    urls = set(re.findall(r"https?://[^\s\"'<>]+", page))
+    assert urls <= {"http://www.w3.org/2000/svg"}            # the SVG namespace string is never fetched
+    assert not re.search(r"<img|<link rel=\"stylesheet\"|@import|url\(|<video|\.mp4|\.jpg", page)
+    assert "SoccerNet Game State Reconstruction" in page and "No video frames are shown" in page

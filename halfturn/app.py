@@ -43,33 +43,38 @@ class App:
         return with_nav(render(self.data(game, club)))
 
     def home(self) -> str:
-        from halfturn.report_page import CSS
-        rows, opts = [], []
-        for (g, c) in self.teams:
-            d = self.data(g, c)
-            players = [v for v in d["views"] if v["kind"] == "player"]
-            ok = sum(not v["q1"]["low"] for v in players)
-            link = f"/report/{g}/{c}"
-            rows.append(f'<tr><td><a href="{link}">Match {g}, club {c}</a></td><td>{html.escape(d["split"])}</td>'
-                        f'<td>{d["clips"]}</td><td>{d["q1"]["n"]}</td><td>{len(players)} ({ok} with 8+)</td>'
-                        f'<td>{d["q1"]["open"]:.0%}</td></tr>')
-            opts.append(f'<optgroup label="Match {g}, club {c}"><option value="{link}">Whole club</option>' + "".join(
-                f'<option value="{link}#{quote(v["key"], safe="")}">{"Player" if v["kind"] == "player" else "Clip"} '
-                f'{html.escape(v["label"])}{" (" + str(v["q1"]["n"]) + ")" if v["kind"] == "player" else ""}</option>'
-                for v in d["views"] if v["kind"] != "club") + "</optgroup>")
-        return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+        return home_page([self.data(g, c) for (g, c) in self.teams], lambda g, c: f"/report/{g}/{c}", "local app")
+
+
+def home_page(teams: list[dict], link, kicker: str, note: str = "") -> str:
+    """The list of match/club reports with a picker for one player or one clip (app home and demo index)."""
+    from halfturn.report_page import CSS
+    rows, opts = [], []
+    for d in teams:
+        g, c = d["game_id"], d["club"]
+        players = [v for v in d["views"] if v["kind"] == "player"]
+        ok = sum(not v["q1"]["low"] for v in players)
+        url = link(g, c)
+        rows.append(f'<tr><td><a href="{url}">Match {g}, club {c}</a></td><td>{html.escape(d["split"])}</td>'
+                    f'<td>{d["clips"]}</td><td>{d["q1"]["n"]}</td><td>{len(players)} ({ok} with 8+)</td>'
+                    f'<td>{d["q1"]["open"]:.0%}</td></tr>')
+        opts.append(f'<optgroup label="Match {g}, club {c}"><option value="{url}">Match {g}, club {c}: whole club</option>' + "".join(
+            f'<option value="{url}#{quote(v["key"], safe="")}">{"Player" if v["kind"] == "player" else "Clip"} '
+            f'{html.escape(v["label"])}{" (" + str(v["q1"]["n"]) + ")" if v["kind"] == "player" else ""}</option>'
+            for v in d["views"] if v["kind"] != "club") + "</optgroup>")
+    return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Half-Turn</title><link rel="icon" href="data:,">
-<style>{CSS} td a {{ color:var(--ink); font-weight:800; }}</style></head><body><main>
-<header class="top"><div class="kicker">Half-Turn · body shape when receiving · local app</div>
+<style>{CSS} td a {{ color:var(--ink); font-weight:800; }} .go select {{ max-width:100%; }}</style></head><body><main>
+<header class="top"><div class="kicker">Half-Turn · body shape when receiving · {html.escape(kicker)}</div>
 <h1>Pick a match and a club</h1>
-<div class="sub">SoccerNet GSR clips (30 s each) from 6 matches; clubs are A and B because the labels give no names.
+<div class="sub">SoccerNet GSR clips (30 s each) from {len({d["game_id"] for d in teams})} matches; clubs are A and B because the labels give no names.
 Club A is the team on the left of the camera in the first half.</div></header>
 <div class="summary"><h2>Go straight to a player or a clip</h2>
-<form onsubmit="location.href=this.go.value;return false"><select name="go" aria-label="report">{''.join(opts)}</select>
+<form class="go" onsubmit="location.href=this.go.value;return false"><select name="go" aria-label="report">{''.join(opts)}</select>
 <button type="submit" style="font:inherit;font-weight:800;border:2px solid var(--ink);background:var(--you);padding:3px 12px">Open</button></form></div>
 <section class="q"><h2><span class="id">All</span>Reports</h2><div class="qsum">Receptions are the finder's candidates with a 3D angle (not confirmed by an analyst).</div>
 <table class="nums"><tr><th>report</th><th>split</th><th>clips</th><th>receptions</th><th>players</th><th>open</th></tr>{''.join(rows)}</table></section>
-</main></body></html>"""
+{note}</main></body></html>"""
 
 
 def with_nav(page: str) -> str:
