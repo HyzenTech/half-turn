@@ -2,7 +2,7 @@
 
 Status: started 2026-12-21. Hafiz closed STOP 4 with no changes ("The reports are good enough as they are")
 and skipped Phase 5 ("Skip Phase 5 and go to Phase 6 (local app, write-up, release); own-video mode ships
-later"). Nothing is pushed or made public without his yes, and every Kaggle run is asked for first.
+later"). Steps 6.1 to 6.4 done the same day; **at STOP 6a**, waiting for his pick for check 5. Nothing is pushed or made public without his yes, and every Kaggle run is asked for first.
 
 From the plan Doc (Phase 6): a local app (pick clip and player, see the report, turn any skeleton); a static
 demo for the site with 3D skeletons and pitch arrows but no video frames; a README that opens on the coach's
