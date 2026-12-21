@@ -1,10 +1,11 @@
 """Evidence for the portfolio site's Half-Turn story (Phase 6): small derived numbers, no frames.
 
     python -m halfturn.site_evidence            # -> ~/workspace/projects/web/portfolio/src/data/writing/half-turn.json
+    python -m halfturn.site_evidence --public   # the same, pinned to the pushed public commit (release)
 
 Every number comes from a results file in this repo or from the report data (halfturn.report); each block
-names its source and selection rule. The commit pin is the local commit the export was made from: replace it
-with the public commit at release, as for Opposition Scout.
+names its source and selection rule. Without --public the commit pin is the local commit the export was made
+from; with --public it must be a clean commit already on github.com/HyzenTech/half-turn (origin/main).
 """
 from __future__ import annotations
 
@@ -19,6 +20,7 @@ import pandas as pd
 
 from halfturn.utils import REPO_ROOT
 
+PUBLIC_REPO = "https://github.com/HyzenTech/half-turn"
 OUT = Path("~/workspace/projects/web/portfolio/src/data/writing/half-turn.json").expanduser()
 STORY_CLUB = (3, "A")              # the first report Hafiz read at STOP 4
 
@@ -64,7 +66,7 @@ def checks() -> list[dict]:
     return sorted(out, key=lambda c: (int(re.sub(r"\D", "", c["id"])), c["id"]))
 
 
-def build() -> dict:
+def build(public: bool = False) -> dict:
     from halfturn.report import build_all, receptions, v11_cfg
     cfg = v11_cfg()
     r = receptions(cfg)
@@ -82,9 +84,17 @@ def build() -> dict:
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, capture_output=True, text=True).stdout.strip()
     dirty = bool(subprocess.run(["git", "status", "--porcelain", "--", "halfturn", "configs", "results"], cwd=REPO_ROOT,
                                 capture_output=True, text=True).stdout.strip())
+    if public:
+        pushed = subprocess.run(["git", "branch", "-r", "--contains", commit], cwd=REPO_ROOT, capture_output=True,
+                                text=True).stdout.split()
+        if dirty or "origin/main" not in pushed:
+            raise SystemExit("--public needs a clean tree and HEAD pushed to origin/main")
+        where = {"repository": PUBLIC_REPO, "commit": commit[:7]}
+    else:
+        where = {"repository": "half-turn", "commit": commit, "uncommitted_changes": dirty,
+                 "note": "local commit at export; rerun with --public at release"}
     return {
-        "source": {"repository": "half-turn", "commit": commit, "uncommitted_changes": dirty,
-                   "note": "local commit at export; replace with the public commit at release",
+        "source": {**where,
                    "data": "SoccerNet Game State Reconstruction labels (research use) and the tool's own pose estimates; no frames"},
         "checks": checks(),
         "receptions": {"n": int(len(r)), "matches": int(r.game_id.nunique()), "clips": int(r["clip"].nunique()),
@@ -109,8 +119,9 @@ def build() -> dict:
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", type=Path, default=OUT)
+    ap.add_argument("--public", action="store_true", help="pin the pushed public commit (release)")
     a = ap.parse_args(argv)
-    ev = build()
+    ev = build(public=a.public)
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps(ev, indent=1) + "\n")
     print(f"wrote {a.out} ({a.out.stat().st_size / 1e3:.0f} kB); checks {[c['id'] for c in ev['checks']]}; "
