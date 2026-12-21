@@ -106,7 +106,8 @@ def run_lifters(cfg, seq, kpts, score, box, tag):
     inp, out = work / f"{tag}_input.npz", work / f"{tag}_output.npz"
     np.savez_compressed(inp, seq=np.asarray(seq), kpts=np.asarray(kpts, np.float32),
                         score=np.asarray(score, np.float32), box=np.asarray(box, np.float32))
-    cmd = [str(m / "poseenv/bin/python"), "-W", "ignore", "-m", "halfturn.lift", "--inp", str(inp), "--out", str(out),
+    py = cfg["paths"].get("pose_python") or m / "poseenv/bin/python"     # check 5 points this at the GPU env
+    cmd = [str(py), "-W", "ignore", "-m", "halfturn.lift", "--inp", str(inp), "--out", str(out),
            "--mmpose-root", str(m / "mmpose"), "--motionbert-root", str(m / "MotionBERT"),
            "--motionbert-ckpt", str(m / "ckpt/motionbert_lite.bin"),
            "--videopose-ckpt", str(m / "ckpt/videopose3d_243_cpn_ft.pth")]
@@ -137,7 +138,8 @@ def facings_for_rows(rows: pd.DataFrame, k2d, mb, vp, cameras, cfg):
 
 # ---------- GSR ----------
 
-def gsr_cameras(cfg=None):
+def gsr_cameras(cfg=None, zips=None):
+    """zips: {split: ZipFile} to read the label files from (check 5's local clip); default over HTTP."""
     from halfturn import gsr
     from halfturn.db import connect
     from halfturn.remote_zip import open_remote_zip
@@ -146,7 +148,7 @@ def gsr_cameras(cfg=None):
     con = connect(cfg)
     clips = con.execute("""SELECT DISTINCT k.clip, c.split FROM candidates k JOIN clips c USING (clip)
                            ORDER BY 1""").fetchall()
-    zips = {}
+    zips = dict(zips or {})
     rows = []
     for clip, split in clips:
         if split not in zips:

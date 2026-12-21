@@ -173,3 +173,13 @@ check6:                      # action classifier test (docs/classifier-plan.md).
   metric: macro_f1           # over the 4 classes, mean of the 3 seeds; per-class F1 and confusion matrix beside it
   bootstrap: {resamples: 2000, unit: clip, seed: 7}   # paired: the same resampled test clips for 2D and 3D
   pass_line: "3D macro-F1 above 2D with the paired 95% interval of the difference above 0, and the better model at least 0.15 above the majority baseline"
+
+check5:                      # speed (plan check 5). PRE-REGISTERED 2026-12-21 at Phase 6 step 6.5, before any timing
+  question: "Is it fast enough to use? Processing time per 30-second clip on the laptop's RTX 4050"
+  hardware: "laptop RTX 4050 (6 GB), GPU pose env ~/workspace/data/half-turn/models/poseenv_gpu (the Kaggle pins: torch 2.1.2+cu121, mmcv 2.1.0, MMPose 1.3.2); Hafiz chose this at STOP 6a"
+  clip_rule: "test-split clip with the median number of v1.1 candidates: sort by (candidates, name), take index 24 of 49"
+  clip: SNGS-121             # what the rule gives (10 candidates); its frames are fetched once to <data>/check5/, outside git
+  timed: "wall clock from the clip's label file and frames on disk to its report pages: labels -> positions, reception finder, 2D pose (GPU, model load included), smoothing, cameras, both lifters + facing + body shape (GPU, model loads included), report build. Fetching the clip is not timed"
+  runs: once                 # the first run is the result (cold: models load, no warm-up); `python -m halfturn.check5 run` refuses a second
+  described_only: "the test clip with the most candidates, timed the same way right after, as a worst case; not part of the pass"
+  pass_line_s: 180           # under 3 minutes per 30 s clip (plan default)

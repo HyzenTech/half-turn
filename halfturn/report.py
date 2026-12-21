@@ -130,8 +130,8 @@ def skeleton_pitch(X: np.ndarray, facing_deg: float) -> np.ndarray:
     return out
 
 
-def skeletons(cfg) -> dict:
-    with np.load(cfg["paths"]["data"] / "lift" / "gsr_v11_pose3d.npz", allow_pickle=True) as z:
+def skeletons(cfg, tag: str = "gsr_v11") -> dict:
+    with np.load(cfg["paths"]["data"] / "lift" / f"{tag}_pose3d.npz", allow_pickle=True) as z:
         cid, fr, vp = z["candidate_id"], z["frame"], z["vp"]
     return {(str(c), int(f)): i for i, (c, f) in enumerate(zip(cid, fr))}, vp
 
