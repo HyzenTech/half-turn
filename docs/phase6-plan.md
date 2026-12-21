@@ -2,7 +2,7 @@
 
 Status: started 2026-12-21. Hafiz closed STOP 4 with no changes ("The reports are good enough as they are")
 and skipped Phase 5 ("Skip Phase 5 and go to Phase 6 (local app, write-up, release); own-video mode ships
-later"). Steps 6.1 to 6.4 done the same day. STOP 6a answered: check 5 on the RTX 4050, own-video mode named v1.2, MIT. 6.5 (check 5: PASS, 30 s) and 6.6 (portfolio branch half-turn-draft) done; **at STOP 6**, waiting for his yes to publish. Nothing is pushed or made public without his yes, and every Kaggle run is asked for first.
+later"). Steps 6.1 to 6.4 done the same day. STOP 6a answered: check 5 on the RTX 4050, own-video mode named v1.2, MIT. 6.5 (check 5: PASS, 30 s) and 6.6 (portfolio branch half-turn-draft) done. STOP 6 closed with Hafiz's "Publish it": **released 2026-12-21** at github.com/HyzenTech/half-turn and hyzentech.github.io/work/half-turn/ (story evidence pinned to 473b4f7). Own-video mode is v1.2. Nothing is pushed or made public without his yes, and every Kaggle run is asked for first.
 
 From the plan Doc (Phase 6): a local app (pick clip and player, see the report, turn any skeleton); a static
 demo for the site with 3D skeletons and pitch arrows but no video frames; a README that opens on the coach's
